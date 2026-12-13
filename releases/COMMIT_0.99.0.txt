@@ -1,0 +1,95 @@
+v0.99.0 — iPad Mini portrait was unplayable, and a device matrix so it
+cannot happen again
+
+Pavel asked for screenshots at the sizes his players actually use: a 49"
+Samsung G9, a 38" ultrawide, iPhone 14, iPhone 14 Pro, a MacBook M1, and an
+iPad Mini 4.
+
+CORRECTION, from Pavel: the G9 is the OLDER 1080p one — 3840x1080, not the
+5120x1440 model I first assumed. That matters, and not for the reason a
+bigger number would: 3840x1080 is the same WIDTH as the 38" but 520px
+shorter, and on a 32:9 panel height is the scarce dimension. Minus browser
+chrome it sits within ~80px of the max-height:899px tier. Width was never
+its problem; the map's vertical room is.
+
+
+I COULD NOT TAKE SCREENSHOTS
+
+No browser can be installed in this sandbox. Chromium's download is blocked
+by the network allowlist (403 "Connection blocked by network allowlist" from
+every playwright CDN mirror) and there is no distro package — apt offers
+only `chromium-bsu`, which is a game. No firefox, no webkit, no
+wkhtmltoimage. Stated plainly because it matters: nothing below was
+verified by rendering.
+
+It turned out not to matter for the bug that was actually there, because
+that bug is arithmetic.
+
+
+iPAD MINI PORTRAIT: A 440px SIDEBAR BESIDE A 306px GAME
+
+`--wing` is a FIXED 440px at every width below 1699px. The single-column
+stack began at 760px. iPad Mini 4 portrait is 768px wide — eight pixels
+above that line — so it landed in the two-column tablet tier:
+
+    768 - 440 (wing) - 8 (gap) - 14 (.app padding) = 306px of console
+
+The sidebar was wider than the thing it is a sidebar for. Nothing
+overflowed, nothing errored, no console warning — the device was simply
+unplayable, and had been since the wing became a fixed width.
+
+The fix is a breakpoint, not a number: below ~900px there is no width at
+which a fixed 440px column and a usable console both fit, so the layout has
+to stack. New T4b tier at <=900px carrying ONLY the stacking — placement,
+the scrollable .ops, the height:auto console and the .t-live cap that goes
+with it. The phone tier below keeps its own typography, compact topbar and
+38vh map, which a tablet does not want.
+
+
+THE MATRIX, COMPUTED FROM THE CSS
+
+    device            panel      layout    console w   map h
+    49" G9 1080p      3840x1080  3-col        2760px    614px
+    38" ultrawide     3840x1600  3-col        2760px   1134px
+    MacBook M1 13"    1440x900   2-col         978px    462px  (short tier)
+    iPad Mini 4 land  1024x768   2-col         562px    366px  (short tier)
+    iPad Mini 4 port   768x1024  stacked       754px    361px  (was 306 wide)
+    iPhone 14 Pro       393x852  stacked       379px    289px  (short tier)
+    iPhone 14           390x844  stacked       376px    286px  (short tier)
+
+The vertical column is new and is the half the width check could not see: a
+console can be 2760px wide and still have nowhere to put a map. It subtracts
+the console's fixed rows — status strip, nav ring, card bar, control strip —
+which the max-height:899px tier shrinks (control strip 104px -> 82px, nav
+ring 74 -> 58). Every device clears the 130px floor Leaflet needs; the G9 at
+614px is comfortable, and the tightest real case is an iPhone at ~286px.
+
+
+TESTS
+
+New test/device-matrix.test.js. It reads --wing and the stacking breakpoint
+OUT OF the stylesheet rather than hardcoding them, computes the console width
+each real device gets, and fails if a wing leaves too little room. Also
+pins iPad Mini portrait at 768px by name, because 768 sits 8px from a
+breakpoint and is exactly the boundary a future "tidy up the media queries"
+change would re-break. Plus: every stacking tier must make .ops scrollable
+(html,body are overflow:hidden, so a stacked column that cannot scroll is
+clipped rather than scrollable) and must cap .t-live.
+
+Two bugs of my own in that test, both caught by running it:
+  - the breakpoint regex walked ACROSS media-block boundaries and reported
+    the stack starting at 1499px. Blocks nest; they have to be brace-parsed,
+    not pattern-matched.
+  - the minimum-console assertion was applied to stacked tiers too, where
+    the console IS the viewport — so it failed both iPhones for being
+    phones. The floor only means anything where a wing is taking width.
+
+
+WHAT IS STILL UNVERIFIED
+
+Everything here is computed, not rendered. The arithmetic for a fixed-width
+grid track is the same arithmetic a browser does, so the widths are solid —
+but nothing has confirmed how it LOOKS on any of these devices, and height
+behaviour in particular (browser chrome, iOS toolbars, the max-height:899px
+tier) is not modelled at all. Real screenshots on the iPad Mini and one
+ultrawide would be worth more than any further static analysis.

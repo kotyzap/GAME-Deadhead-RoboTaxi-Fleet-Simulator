@@ -1,0 +1,24 @@
+v0.124.10 — Six drawn routes no longer drive out and back
+
+CONTEXT
+
+Pavel's screenshot, 2026-12-13: an Austin trip to Rainey St drove a mile
+south of the river, turned 180 and came back. The Rainey St pin
+(30.2585,-97.7370) sits on the northbound side of I-35, so the baked OSRM
+routes arriving from the north had to pass it, exit, and return. Map
+drawing only: the simulation never reads road geometry.
+
+CHANGES
+- ROADS_BY_CITY: the out-and-back section cut from six stored lines
+  (points between the two passes of the same spot removed, join gap <50 m):
+    austin  Downtown core|Rainey St        7.6 -> 1.8 km
+    austin  East Austin|Rainey St          8.0 -> 2.2 km
+    austin  Lazarus Brewing|Rainey St      8.1 -> 2.3 km
+    austin  CH:Research Blvd|Rainey St    24.1 -> 18.8 km
+    austin  CH:The Linc|Rainey St         14.1 -> 11.0 km
+    orlando CH:Winter Park|Vista East     38.3 -> 30.6 km
+- No fare, time or battery change.
+
+NOT CHANGED
+- About 20 smaller doubling-backs (0.3-1 km) in Orlando, SF and Dallas,
+  not checked individually.

@@ -1,0 +1,74 @@
+v0.121.0 — two new topbar buttons: Tutorial replay and Exit to sign-in
+
+TUTORIAL REPLAY
+
+A player can now reopen Paolo's scripted tutorial (RAY[], all 15 beats —
+garage, offers, the take rate, deadheading, charging, incidents, the
+report, safety scoring, the fleet-margin thesis) on demand, in order, with
+a plain Next/Close pair. New book-icon button, #tutorial-btn, in the
+topbar next to the gear.
+
+Deliberately NOT rayShow(): that function checks raySeen()/rayMuted(), and
+its rayDismiss() marks a beat seen in S.ray.seen/PROG.raySeen and can
+advance S.ray.dayIdx if the guided walkthrough is still mid-flight. A
+review must change none of that — it has to work whether the tutorial is
+done, mid-way, skipped outright, or Paolo is muted, and it must never
+re-teach real progress or perturb the guided day-1 sequence. It also skips
+rayRecord(): PROG.thread (the Messages/Comms panel) is a log of what the
+player was actually shown in play, and a replay is not a new event in that
+history.
+
+Implementation: tutOpen()/tutShow()/tutNext()/tutClose(), reusing the #ray
+card itself (same spotlight, same visual language as every other Paolo
+card) with S.ray.cur set to a new string sentinel, 'tutorial' — the same
+pattern as 'confirm'/'coffee'/'dodge'/etc. #ray-go and #ray-skip's shared
+handlers branch on it FIRST, before any of the scripted-beat machinery, so
+the review's own tutNext()/tutClose() are the only things that ever run
+for it. Guarded the same way rayShowInterview()'s reopen is: only opens
+when #ray/#garage/#report are all closed.
+
+EXIT TO THE SIGN-IN SCREEN
+
+New door-icon button, #exit-btn, beside the gear: exitGame() confirms via
+rayConfirm() (same Paolo card switchCity() already uses in place of
+window.confirm()) and then reopens showIntro() — the actual account/video
+screen — rather than reloading the page. A reload would run straight into
+bootResume()'s Store check and land on the #resume (Continue/New) dialog,
+since autosave already holds a save; that dialog answers "I closed the tab
+and came back", not "let me sign in as someone else right now."
+
+showIntro() is already safe to call after boot: it rebuilds
+window.DH_INTRO_ACCOUNT_DONE fresh every call, so a Sign-in from this
+screen fetches and resumes THAT account's cloud save exactly as it does
+for a returning player opening a second device — the same mechanism
+doubles, for free, as "switch accounts on this device." Dismissing without
+signing in (Skip) just closes the overlay; `next` here simply restores
+whatever sim speed was running before Exit was pressed and re-renders —
+nothing about the run itself changes, and nothing is erased or signed out
+on its own.
+
+Nothing here touches Reset everything (#sv-reset-all) or Sign out
+(#acct-status-out) — those still do exactly what they did before.
+
+ICONS
+
+Two new sprite symbols, i-exit (a door + arrow) and i-book (an open book),
+added alongside the existing gear/moon/coffee set — same 24x24 stroke-only
+style, no new dependency.
+
+TESTS
+
+No existing suite exercised #ray-go/#ray-skip's string-sentinel dispatch
+by name, so nothing broke by construction; manually walked all 15 beats
+via tutOpen()/tutNext() and confirmed S.ray.seen/PROG.raySeen/S.ray.dayIdx/
+PROG.thread were untouched afterward, then confirmed exitGame() reopens
+#intro cleanly and Skip resumes the same running session.
+
+
+FILES
+
+  deadhead.html               new i-exit/i-book symbols; #tutorial-btn/
+                              #exit-btn topbar markup; tutOpen()/tutShow()/
+                              tutNext()/tutClose()/exitGame(); 'tutorial'
+                              branches in #ray-go/#ray-skip; VERSION 0.121.0
+  deploy/public/index.html    mirrored (parity checked)

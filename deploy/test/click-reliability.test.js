@@ -148,6 +148,12 @@ function loadableScript(html) {
 
   // ==== 3. clockOn() must never wedge on an internal error =================
   fresh();
+  // transferplan.md §1: clockOn() now also refuses outright on an EMPTY
+  // fleet (a separate, earlier guard — see test/clock-on-gate.test.js for
+  // that behaviour on its own). This section is about a DIFFERENT failure
+  // mode, an internal throw once the shift has actually started, so it
+  // needs a real car in service to reach that code at all.
+  A.acquire('cab', 'buy');
   const tbDay = $('tb-day');
   const tbDayParent = tbDay.parentElement;
   const tbDayNext = tbDay.nextSibling;

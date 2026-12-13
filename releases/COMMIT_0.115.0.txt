@@ -1,0 +1,54 @@
+v0.115.0 — the phone grows into its own space, and Paolo reads a hair bigger
+
+Two small visual fixes from an iPhone 14 Pro screenshot.
+
+
+THE PHONE WAS SITTING WELL BELOW ITS OWN HEADROOM
+
+Pavel: "I see still some space between the game title bar and top edge of
+the phone. Increase the height of the phone."
+
+#prologue reserves a top band for the DEADHEAD wordmark (~21vh, the fix from
+v0.109.0) and bottom-aligns the phone underneath it, but .pro-phone's
+min-height (58vh, capped at 470px) was noticeably shorter than the room
+actually left over on a tall portrait phone — leaving a real gap between
+the reserved band and the phone's own top edge, on top of the wordmark
+reserve itself.
+
+Raised to 70vh, capped at 580px. Chosen with the same margin-of-safety
+reasoning that motivated the ORIGINAL min-height fix and its wordmark bug
+(v0.105.0/v0.106.0): the reserved band leaves roughly (100-21)vh minus an
+18px bottom pad for the phone, so its own vh share needs a few vh of margin
+under that to never grow back over the title. 70vh clears that safely across
+the viewport heights this screen actually runs at, while closing most of the
+visible gap Pavel saw.
+
+The short-landscape tier (max-height:620px, phone-on-its-side or a short
+laptop window) already forces min-height:0 there and is untouched — that
+tier trims chrome instead of growing it, for the opposite reason.
+
+
+PAOLO'S MESSAGE TEXT, ONE POINT BIGGER
+
+Pavel: "I dont know if it is possible. Can you just e.g. 1 px increase the
+Paolo message font style." It's possible — .pro-msg's font-size went from
+12.5px to 13.5px. Everything else about the bubble (padding, line-height,
+max-width) is unchanged; the enlarged (.pro-max, double-click) size and the
+photo caption size are untouched, since only the base reading size was
+asked about.
+
+
+TESTS
+
+No test file needed changes — prologue.test.js's own min-height check
+(".pro-phone has a min-height, not only a max") asserts the PATTERN
+(min-height:min(...)), not a specific number, so it still passes with the
+new values. No test asserts a literal font-size either. Full suite re-run
+clean.
+
+
+FILES
+
+  deadhead.html              .pro-phone min-height 58vh/470px -> 70vh/580px;
+                             .pro-msg font-size 12.5px -> 13.5px
+  deploy/public/index.html   mirrored (parity checked)

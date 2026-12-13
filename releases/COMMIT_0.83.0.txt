@@ -1,0 +1,180 @@
+v0.83.0 — The Supervising Driver application: nine requirements, a résumé
+panel, and Paolo's ad
+
+The player-visible half of northstarplan.md. v0.82.0 shipped the one
+measurement the plan needed (deadhead miles); this release ships the thing
+that measurement was for — a reason to keep playing past "the next tab is
+open."
+
+
+BACKGROUND
+
+Pavel's diagnosis, from the same discussion that produced northstarplan.md:
+the game works, but cities unlock because they're next, not because of
+anything the player is working toward. The fix that discussion settled on,
+across several rounds of "no, better like this instead":
+
+  - A San Francisco "Supervising Driver" job, discovered as a flyer Paolo
+    photographs and sends — not a system message shown at boot.
+  - Nine requirements, five earned just by finishing a city, four that have
+    to be cleared and can be MISSED, so the list is a hiring bar and not a
+    progress bar with extra steps.
+  - The ad fires after Austin's first shift, not at minute one — a new
+    player already has an hour of tutorial motivation; the north star goes
+    missing at the exact moment Austin ends and Dallas opens with no reason
+    attached, so that is where the ad lands.
+  - Both of Paolo's answers ("I'll apply" / "I'll think about it") keep
+    playing the SAME game — an earlier draft attached extra rewards to
+    applying, which made not applying a strictly worse choice and therefore
+    not a real one. That idea survives as a later piece (a per-city promo
+    car tied to a met competency — northstarplan.md §4a, not built yet).
+
+Full reasoning: docs-plans/northstarplan.md.
+
+
+THE NINE REQUIREMENTS
+
+Five experience (unmissable, one per city — read straight off the existing
+`gateMet('shift1@<city>')`, no new state):
+
+  exp-austin, exp-dallas, exp-miami, exp-tampa, exp-orlando
+
+Four competency (missable, must be cleared). Three of the four thresholds
+are REUSED, not invented — see the tuning-pass note in northstarplan.md §4:
+
+  - comp-accept — platform reliability >=85%, sustained across a city.
+    Reuses volumeMult()'s existing "excellent" tier, not a new number. This
+    replaced an earlier draft's "4.9 stars" — the game has no five-star
+    passenger rating anywhere; grepped for it before writing the threshold
+    and found nothing.
+  - comp-safety — safety held >=80 across a completed city. 80 is exactly
+    what every city already starts you at.
+  - comp-profit — three consecutive profitable shifts, in ONE city. Caught
+    a real scoping bug while writing this one: the naive version read the
+    last 3 HISTORY rows globally, so two good Dallas shifts plus one good
+    Miami shift could satisfy Miami's requirement. Fixed to filter by city
+    first.
+  - comp-deadhead — deadhead mileage under 35%, across a completed city.
+    The one genuinely invented number in the set — no in-game precedent
+    exists yet (v0.82.0 shipped the metric same-day). Borrowed from
+    published real-world robotaxi deadhead figures (30-40%) and flagged in
+    the code as provisional; it will likely need to sit higher once real
+    play data exists, because this game's ratio deliberately counts charger
+    runs and most industry figures do not.
+
+A tenth line, static, not in the REQS table: "Relocate to San Francisco" —
+the SF tab itself is that requirement, so it needs no met() of its own.
+
+
+WHERE THE STATE LIVES
+
+`PROG.app = {met, seen, applied, hired, offered}` — additive, no PROG_V
+bump (still 5), same discipline as promoUsed/promoNudged. `met[id]` latches
+like achievements (a competency that later slips does not un-tick); `seen`
+drives the console panel's badge; `applied` counts rejections; `offered` is
+the one-shot latch on the ad ITSELF, separate from any requirement — it
+gates a story beat, not a hiring bar.
+
+Server side: nothing needed. Checked before writing anything —
+`slotAllowed()` in deploy/src/index.js already whitelists the 'progress'
+slot wholesale, unlike the narrower ACHV_IDS list that only gates the
+/api/stat leaderboard field. PROG.app isn't reported there this release.
+
+Four fields ride on the EXISTING `PROG.results[city]` record, which
+required care: progTrack() rebuilds that record from scratch every render()
+frame (see its own comment — "any field not named here is silently
+destroyed"), so `safetyFloor`/`acceptFloor` (tracked continuously, every
+frame, for the live city) and `profitStreak`/`milesSum`/`emptySum` (tracked
+once per finished shift, in appendHistoryRow()) both had to be threaded
+through that same rebuild point or the per-frame overwrite would erase them
+silently, with no error and no test able to catch it by accident.
+
+Existing saves — retroactive grant, Pavel's explicit call: a player who
+already has cities finished under the old game should not open a brand-new
+panel to find themselves BEHIND where a new player starts. A save with no
+`app` field at all, and at least one finished shift anywhere, has its four
+competencies granted once, silently, no fanfare — same shape as the v3->v4
+achievement migration. The five experience requirements need no migration:
+they read `gateMet()` live, so they're simply already correct.
+
+
+PAOLO'S AD
+
+Chained onto `rayCityUnlocked()`'s existing one-shot city-unlock card — not
+a new trigger of its own. The FIRST time a player dismisses "Dallas is
+open" (either button), and only that once (`PROG.app.offered` latches
+immediately), it hands off into two more cards instead of closing:
+
+  1. A wide "found on a pole" photo (northstar-ad-poster.jpg — a flyer
+     stapled to a utility pole on Austin's own street, city skyline behind
+     it). "Look closer" / "Later".
+  2. A close crop of the same paper (northstar-ad-closeup.jpg), captioned
+     LIVE ("9 requirements. You currently meet N.") rather than trusting
+     any baked text — the photo's own printed "you currently meet 0" line
+     was cropped OUT of this shot specifically, because by the time this
+     card can ever appear, exp-austin is already satisfied and "0" would be
+     visibly wrong the instant it's shown. "I'll apply" / "I'll think about
+     it".
+
+Both answers keep playing the same game. "I'll apply" opens the rejection
+letter (below). "I'll think about it" just closes the card — no letter, no
+applied count — but leaves the console panel's Apply-now button live from
+here on, so declining once isn't losing the thread forever.
+
+Reuses #ray-pic (built for rayCoffee()'s ko-fi QR) rather than adding a
+second image slot — one photo on screen at a time, like every other ray
+card.
+
+
+THE REJECTION LETTER
+
+Generated live from REQS/PROG.app, not written as static copy: names the
+real count and up to two outstanding requirements (in REQS display order,
+with each competency's own live miss() figure attached). Reachable two
+ways — Paolo's card 2, or "Apply now" in the console panel, for anyone who
+deferred and came back later.
+
+
+THE APPLICATION CONSOLE PANEL
+
+7th section, alongside Fleet/Energy/Books/Ops/Comms/Trophies — same
+showInConsole() reparenting mechanism as the first five, no special-cased
+branch needed in the nav click handler. Live ✓/✗ list, "N/9" tag, "Apply
+now" (hidden until the ad has actually been offered once — applying to a
+job you've never heard of makes no sense). New icon (#i-briefcase); the
+unread-badge CSS that used to be `#app-trophy`-only is now shared by
+selector with `#app-application` rather than duplicated.
+
+
+TESTS
+
+New: test/northstar.test.js, 39 assertions, wired into npm test.
+
+One real fix came out of writing it: progLoad()'s migration logic lived
+entirely inside an inline `.then()` callback, which meant it could never
+actually be exercised under test — jsdom has no real indexedDB, so
+Store.get()/put() always reject in this harness (see promo-transfer.test.js's
+identical note), and the callback simply never runs. Extracted the body
+into a named `progApply(r)`, callable directly with a plain record; progLoad()
+is now just "fetch, then hand the record to progApply()" — no behaviour
+change, but the migration path is finally testable. Also caught and fixed a
+real robustness gap while writing this test: the migration block assumed
+PROG.app was always already a sane object, which is true in production but
+worth guarding anyway — same "belt and suspenders" the achievement code
+already practices.
+
+The suite also confirmed, directly: comp-profit's city-scoping fix actually
+holds (2 Dallas + 1 Miami does not satisfy a 3-in-one-city bar); a met
+competency stays latched after the underlying value gets worse; the ad
+fires exactly once and never re-offers on a later city unlock; "I'll think
+about it" leaves no letter and no applied count but does leave Apply-now
+reachable; and the rejection letter never renders a rejection body at 9/9.
+
+
+NEXT
+
+northstarplan.md §8: Paolo's one opinion about the job, the shift report's
+re-dress into the Apply Form's louder cadence, the per-city promo car tied
+to a met competency, and — not optional — the San Francisco rework itself.
+The nine thresholds, comp-deadhead's especially, still want a look at real
+play before they're called tuned rather than provisional.

@@ -1,0 +1,59 @@
+v0.87.0 — Paolo's one opinion about the job
+
+northstarplan.md §5/§8, ship-order step 6. He sent the ad (v0.83.0's
+rayAppOffer1/2); this is the reversal that only lands because he did.
+
+
+THE CHANGE
+
+A new beat, RAY[14] (n:15), Paolo's one and only opinion about the
+Supervising Driver job:
+
+  "For what it's worth — I think that's a step down. Someone else's roster,
+  someone else's ladder. I got clear of that once already.
+  You'll probably decide I'm wrong. I usually am, about this one."
+
+Ready the moment `PROG.app.applied>0` — not merely once the ad has been
+offered or seen. Looking at the poster doesn't earn his opinion; actually
+applying does. It fires through the same opportunistic mechanism every
+other unscripted beat (2-14) already uses — first unseen ready beat wins,
+via the normal `rayCheck()` sweep — so no new firing mechanism was built,
+just one more entry in `RAY[]`/`rayReady()`. Its spot is `panel-application`,
+the console panel introduced in v0.83.0: he's pointing at the thing he's
+skeptical of. Latches shut the instant it's seen, same as every beat before
+it — said once, per the plan's own "repeat it rarely."
+
+
+A REAL, INTENDED INTERACTION THE TEST SUITE CAUGHT
+
+Dismissing the rejection letter (the existing "I'll apply" flow from
+v0.83.0) ends by calling `rayCheck()`. On a freshly reset fleet, that used
+to land on nothing — no other beat was both unseen and ready — so the
+existing test asserted the card closed to a blank screen. Now that
+`PROG.app.applied` is 1 the instant that letter is dismissed, beat 15 is the
+one ready beat waiting, and it surfaces immediately: apply, read the
+rejection, then hear Paolo's doubt in the very same breath. Confirmed with
+Pavel's own screenshot-catching pattern in mind and judged correct rather
+than suppressed — this is the reversal the plan describes, landing at the
+most natural possible moment, not a stacking bug. test/northstar.test.js's
+existing "dismissing the letter clears ray.cur" assertion was updated to
+expect beat 15 first, then a second dismiss to reach null.
+
+
+TESTS
+
+Extended test/northstar.test.js with 8 new assertions (63 total, up from
+55): beat 15 exists; not ready on `offered` alone; ready once `applied>0`;
+`rayCheck()` actually surfaces it (with beats 1-14 marked seen first, since
+this shared-fleet test file leaves several of them both unseen and ready by
+this point — `rayCheck()` picks the first unseen ready beat in array order,
+so the earlier ones had to be cleared to isolate 15); its spot is
+`panel-application`; dismissing latches it seen for good. Full 53-file
+suite re-run clean.
+
+
+NEXT
+
+northstarplan.md §8: the per-city promo car tied to a met competency (§4a),
+and — not optional — the San Francisco rework (§7), plus the ninth
+requirement's interview invitation that hands off into it.

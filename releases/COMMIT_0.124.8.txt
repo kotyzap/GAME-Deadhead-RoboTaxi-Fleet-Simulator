@@ -1,0 +1,21 @@
+v0.124.8 — 8x speed added and made the default
+
+CONTEXT
+
+Player feedback (improve01247.md §3): at 4x the wait between offers is too
+long (Austin 19:00, both apps: ~22 s; 16-50 s across the day). Pavel's call,
+2026-12-13: keep 4x, add 8x, make 8x the default.
+
+CHANGES
+- CFG.speeds [0,1,4,20] -> [0,1,4,8,20]; CFG.defaultSpeed 4 -> 8.
+- CFG.offerDecideBySpeed gains 8:7 (7 real seconds to answer an offer at 8x;
+  without an entry 8x would fall back to the 45 s 1x window).
+- Top bar: new 8x button between 4x and 20x. Console SIM SPEED slider and
+  dots gain a fifth step (slider max is derived from CFG.speeds).
+- Phones (<=760px): speed buttons 33 -> 27px wide so five fit where four
+  did; top bar height unchanged at 393 and 360px.
+- No money changes: speed multiplies the clock only.
+
+NOT CHANGED
+- Follow-camera zoom at 8x stays at the 4x level (pulls back from 10x up).
+- Paolo's speed beat still names 20x and 1x only.

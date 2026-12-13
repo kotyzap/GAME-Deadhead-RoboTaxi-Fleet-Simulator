@@ -1,0 +1,40 @@
+v0.123.3 — version number added to the login/account window
+
+BUG
+
+Pavel, 2026-08-01, screenshot of the loading pill (LOADING • • • • v0.123.1):
+"Add version also to login window. it is not there." The splash's loading
+pill (#splash-ver) and the in-game topbar (#ver, in .brand) both already
+showed the build number. The login/account window (#intro) — the screen
+between those two in the boot sequence, and the one most likely to get
+screenshotted for a bug report — showed none at all.
+
+FIX
+
+Added #intro-ver: a small, quiet version chip in .intro-btns, right-aligned
+next to "Play on this device only" via margin-left:auto (that row only ever
+holds the one button, so this just claims the empty space beside it). Same
+treatment as #splash-ver — reduced size/opacity, no letter-spacing, reads as
+a build number rather than a second control. Filled from const VERSION at
+boot, same guarded pattern as the other two ($('intro-ver') check before
+writing, since #intro-ver could in principle be missing from a future markup
+edit).
+
+version.test.js — already guarding #ver's presence/wiring/visibility since
+v0.65.1's "version has to be readable, not merely correct" fix — extended
+with the same three checks for #splash-ver and #intro-ver, so a future edit
+that silently drops or hides either can't ship clean.
+
+TESTS
+
+npm test — full suite green. version.test.js now asserts all three version
+chips (#ver, #splash-ver, #intro-ver) exist, are sourced from const VERSION,
+and are not hidden by CSS. check-parity clean.
+
+FILES
+
+  deadhead.html               #intro-ver markup + CSS + boot-time textContent
+                              wiring; VERSION 0.123.3
+  deploy/public/index.html    mirrored (parity checked)
+  deploy/test/version.test.js  extended readability checks for
+                              #splash-ver/#intro-ver

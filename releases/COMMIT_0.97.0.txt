@@ -1,0 +1,146 @@
+v0.97.0 — Follow-cam polish, and the Offers panel gets its space back
+
+All five items from Pavel's play session on v0.96.0, plus one real layout
+bug the last of them turned out to be hiding.
+
+
+1. 20x WAS SKIPPING
+
+Two causes, and only the second was the one I had guessed.
+
+The first: smoothing was gated on `S.speed<=4`, on the theory that a fast
+car jumps too far per tick for an animation to keep up. That theory was
+wrong. The pan duration IS the tick interval, so the animation is not
+chasing the car — it is drawing the very interval the car just moved
+through. Snapping was the stutter, because each frame teleported and
+nothing drew the space between. Smoothing now applies at every speed, with
+`easeLinearity:1` (Leaflet's default eases in and out, which at tick
+cadence reads as a pulse per tick rather than motion) and the duration
+bound to CFG.tickMs so it can never drift out of step with the sim.
+
+The second was Pavel's own diagnosis, and it is geometry rather than
+rendering: "on 20x do not zoom that much, unzoom so it will be smoother."
+Apparent speed on screen is ground speed times pixels-per-metre, and every
+zoom level doubles the latter — so at street zoom a car at 20x genuinely
+does cross the viewport in a couple of seconds no matter how smoothly it
+is drawn. camZoomFor() now pulls back three levels at 20x (z17 -> z14),
+cutting on-screen speed roughly eightfold and handing back the context you
+actually want while skipping time: where the car is in the city, not which
+kerb it is against. 1x and 4x are untouched — "4x is super."
+
+The player's own zoom still wins: camAutoZoom records what the camera last
+chose for itself, and the moment the live zoom differs from it, auto-
+adjustment stops for the rest of that follow.
+
+One exception kept: a genuine teleport (city switch, restored save) cuts
+rather than sliding, because easing across half a continent at constant
+velocity would be a long silly slide.
+
+
+2. QUIETER ZONES WHILE RIDING ALONG
+
+At service-area zoom the demand circles ARE the information — which part
+of town is worth being in. At street level following one car they are a
+coloured wash over the satellite imagery, competing with the thing you
+chose to look at. Fill and stroke both drop to about a third while
+following. Part of the style signature, so toggling follow repaints
+immediately.
+
+
+3. THE TWO MAP BUTTONS MOVED IN LOCKSTEP
+
+Pavel: "when you click Follow, both got blue. When you click recenter,
+both get black and white."
+
+My bug, from v0.96.0. The accent rules were inverted between the two
+buttons — Recenter accented while NOT following (older reasoning: it is
+then the way back, so draw an eye) and Follow accented WHILE following.
+Since engaging either mode necessarily disengages the other, both rules
+fired together every time and the accent carried no information at all.
+
+One rule for both now: accented means the mode you are in. They are
+mutually exclusive, so exactly one is lit while a camera mode is active,
+and neither is lit when the player has panned off on their own.
+
+
+4. OFFERS WAS BEING SQUEEZED — AND IT WAS A REAL BUG
+
+Pavel asked for Books to shrink and Offers to get the room. Books did
+shrink (.wing rows 1fr/2fr -> .72fr/2.28fr), but the actual cause was
+worse than tuning:
+
+`#stack-right` declared THREE explicit grid-template-rows while holding
+FOUR panels. From the moment the Application panel shipped this morning
+(v0.83.0) it was inserted into the stack without extending the track list,
+so the rows landed:
+
+    Incidents   -> .8fr
+    Messages    -> .8fr
+    Application -> 1.4fr    <- the share written FOR Offers
+    Offers      -> implicit 1fr from grid-auto-rows
+
+A static nine-row checklist took the offer feed's space and the offer feed
+got the leftovers. Nothing errored; the layout quietly became the opposite
+of what its own CSS comment said. Same class as the ACHV/REQS
+hardcoded-list rot: a positional list that must be edited in step with
+something else, with nothing checking that it is.
+
+Four tracks now, Offers largest (1.8fr).
+
+
+5. THE APPLICATION DID NOT TICK WHILE THE CLOCK WAS STOPPED
+
+Pavel, from a screenshot: he clocked off his first Austin shift, the Live
+feed said "Dallas unlocked", and the Application panel still showed an X
+against "Commercial dispatch experience — Austin". Two readouts of the
+IDENTICAL fact — gateMet('shift1@austin') — visibly disagreeing.
+
+They ran on two different clocks:
+
+    progGates()  <- render()                    ... runs every tick, paused or not
+    checkApp()   <- checkUnlocks() <- step()    ... SKIPPED while paused
+
+The tick loop only calls step() when `S.running && S.speed>0`. Clocking off
+pauses the sim — so the single moment the experience requirement becomes
+true is also the moment the code that notices it stops running. It stayed
+crossed until the player started the clock again. render() now evaluates
+checkApp() and checkFinale() as well; both are wall-clock throttled
+internally, so it costs a comparison.
+
+And the answer to "let's assume one shift is enough — or not?": yes, one
+shift, unchanged. The five experience requirements are meant to be
+unmissable (northstarplan.md §3.3) — they mark that you have worked a city
+at all, and the four COMPETENCIES are where the difficulty lives. The bug
+was never the bar; it was that the tick never ran.
+
+6. A CITY UNLOCK COULD BE ANNOUNCED TO NOBODY
+
+Found while fixing 5. The unlock card fired inside a guard — never over the
+shift report, a Paolo card, the garage or the dodge game — and if the guard
+was up at that instant, the announcement was simply lost. A city unlocking
+while the shift report is open is the LIKELIEST case there is, because
+clocking off is what satisfies the gate. The job ad chained onto that card
+(northstarplan.md §2.1) went with it. Now deferred in `pendingUnlock` and
+delivered as soon as the way is clear.
+
+New test/paused-progress.test.js covers both: the requirement ticks with
+the sim genuinely stopped and no step() call, the two readouts agree, and a
+blocked announcement arrives once the report closes.
+
+
+TESTS
+
+New test/console-tracks.test.js: asserts one grid track per panel in BOTH
+stacks, in BOTH parity files — the check that would have caught this on
+the day it shipped. Plus the intent rather than the arithmetic: Offers
+must hold the largest share of the right stack, and the stack row must
+outweigh Books above it, so retuning the numbers is free but inverting the
+meaning fails.
+
+follow-cam.test.js extended: smoothing must NOT be speed-gated (a
+regression guard on the wrong theory), the pan duration is the tick
+interval, the easing is linear, camZoomFor() never increases with speed and
+pulls back at least two levels by 20x, the player keeps their zoom once
+they touch it, and both map buttons accent on the same aria-pressed value.
+
+Full suite re-run clean, 64 files.

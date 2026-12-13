@@ -1,0 +1,26 @@
+v0.124.5 — Books on one row; incident alert on the map below 1500px
+
+CONTEXT
+
+Pavel: "make Books on one line so e.g. Messages will be displayed more", and
+"on mobile, when an incident happens, there is only box blinking but you stay
+on the top view — bring the incident alert onto the map so the user can click
+and start the incident subgame."
+
+CHANGES
+- Books: the four metrics are one row (.metrics.c4, 17px values, 15px at the
+  440px wing). Labels shortened to "Gross" / "Net" (the panel's TODAY tag
+  already says it) and kept to one line. Phones (<=760px) keep two rows of two.
+- Right wing: Books .72fr -> .45fr; #stack-right re-based so Incidents,
+  Application and Offers keep their height and Messages gets all the freed
+  space (.456 -> .73 of the wing).
+- #inc-alert: pill at the top of the map while any car is blocked — most
+  overdue car, its seconds, "+N more", "Take control". Amber, red past the same
+  crit threshold as the panel card, pulsing (off under reduced motion).
+  Shown only at <=1499px, where the Incidents panel is not beside the map.
+  z-index 1150: above the phone #map-lock shield, below the dodge camera.
+- Panel card and map pill share incidentTakeControl(): first time = Paolo's
+  brief, after that straight into the dodge mini-game; garage/report guard kept.
+- Tests: new inc-map-alert.test.js (in npm test); deadhead-miles.test.js now
+  expects the c4 grid.
+- Checked in Chromium at 1920, 1600 and 2400 wide, and on 390/320px phones.

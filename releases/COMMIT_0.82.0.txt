@@ -1,0 +1,133 @@
+v0.82.0 — Deadhead miles: the game finally measures the thing it is named after
+
+One change, and it is a measurement, not a mechanic. It is also the first
+piece of docs-plans/northstarplan.md (written 2026-07-31, in the same
+discussion) — everything else in that plan is still plan only.
+
+
+BACKGROUND
+
+Pavel's diagnosis: the game works, but there is no reason to keep playing.
+Cities unlock because they are next, which is a progress bar, not a motive.
+The plan's answer is a San Francisco "Supervising Driver" job advert shown at
+minute one with "you are not qualified", and a live requirement list that
+turns each city into a line on a résumé rather than a level.
+
+One of the four competency requirements in that list is "deadhead mileage
+held under target", and it could not be built, because the number did not
+exist. The game is CALLED Deadhead and had never once measured it.
+
+That is what this release adds — the metric only. No requirement, no
+application panel, no advert yet. Landing the measurement on its own means
+the number can be watched in real play and tuned before anything depends on
+it, which is the whole reason the thresholds in northstarplan.md §4 are
+marked as proposals.
+
+
+THE CHANGE
+
+drive(c, km) is the single choke point every mile in the sim passes through
+— fleet repositioning, dispatch legs, laden trips, charger runs — and c.state
+is live at call time. So counting deadhead is one predicate in one place:
+
+  if(c.state!=='onTrip') S.d.empty+=mi;
+
+plus the same line against c.d for the per-car ledger. Nothing else in the
+sim needed touching. This was checked before the plan promised it; had
+mileage been accumulated in three or four places the requirement would have
+been a small project rather than an afternoon.
+
+"Empty" is defined as NOT 'onTrip' — a car with a passenger aboard is
+earning, everything else is not.
+
+'toCharge' IS DELIBERATELY IN SCOPE. A charger run is unavoidable, and the
+first instinct is to exclude it as noise the player cannot control. That is
+wrong: *when* you send a car to charge is a real decision with a real cost,
+and excluding it would remove the interesting half of the metric. A player
+who never thinks about charge timing should read worse than one who does.
+'blocked' and 'recovery' cars are not driving at all and never reach drive().
+
+
+ONE DEFINITION, THREE READERS
+
+deadheadPct(d) takes anything carrying {miles, empty} — S.d, a car's c.d, a
+HISTORY row, a perModel bucket — and returns a whole-number percent. It
+exists because the Books panel, the shift report and (next) the application
+requirement must all mean the same thing by "deadhead", and three copies of
+`empty/miles` is precisely how they stop meaning it. That is the same lesson
+0.81.0 learned the expensive way with the dispatch rule, applied before the
+copies existed rather than after two of them had drifted.
+
+It returns 0, not '—', for a ledger that has not moved. Callers decide how to
+present an empty shift: Books wants a dash, a test wants a number.
+
+STORED AS MILES, NEVER AS A RATIO. Two shifts' ratios cannot be averaged —
+that would weight a 20-mile shift the same as a 200-mile one — but their mile
+counts can. Any reader wanting a figure for a window of shifts sums both
+columns and divides once. This matters for `comp-profit`-style multi-shift
+requirements later.
+
+
+WHERE IT SHOWS
+
+  - Books: a fourth metric, "Deadhead", beside gross/net/cost-per-mile.
+    The panel's .metrics grid moved c3 -> c2 to take it: four cells in a
+    3-track grid strand one alone on a second row. Two tidy rows of two, and
+    the cells get wider in the wing.
+
+  - Shift report: "Deadhead" joins the three per-distance readouts beside the
+    chart, and goes FIRST among them — it is the one the player can change by
+    playing differently tomorrow.
+
+Both are unitless. A ratio of two distances is the same number in miles or
+km, so this is the one readout in the game that needs no uSys() pass. Both
+use the same `miles>1` guard as cost-per-mile, so a shift that has barely
+moved does not show a wild percentage off a few feet of travel.
+
+
+PERSISTENCE
+
+S.d.empty and c.d.empty are added to defaultDayLedger() and zeroCarD(); the
+history row carries `empty` alongside `miles`, and appendHistoryRow()'s
+perModel roll-up sums the per-car figure so admin's Cars view can show it.
+
+Old saves are safe without a migration. defaultDayLedger() already
+zero-fills a key added after the save was written — that mechanism exists
+because of improvements.md P1-6, where one missing S.d key made render()
+throw on every tick with nothing on screen to explain why. HISTORY is capped
+but never migrated, so rows written before 0.82.0 are still in the array and
+read `empty` as 0 rather than NaN.
+
+No PROG_V bump, no SAVE_V bump, no server-side change: this is shift data,
+not progression.
+
+
+TESTS
+
+New: test/deadhead-miles.test.js, wired into npm test. 23 assertions.
+
+It exists because the failure mode here is INVISIBLE. If the predicate is
+wrong, or one ledger is missing the key, the panel shows a plausible-looking
+percentage that is simply not true and nothing throws — the car-photos.test.js
+argument (a 404 degrades silently) applied to a number instead of an image.
+
+  - a laden mile adds distance but NO deadhead, on both ledgers
+  - 'idle', 'dispatched' and 'toCharge' miles all count, with the charger
+    case asserted separately and by name so the deliberate decision above
+    cannot be quietly reversed
+  - the shift and car ledgers agree, and deadhead never exceeds distance
+  - deadheadPct returns the right whole number, and is unitless
+  - a stalled ledger, a pre-0.82.0 row with no empty key, and null/undefined
+    all read 0 rather than NaN
+  - a save with the key stripped restores and renders without throwing, and
+    comes back zero-filled
+  - the history row carries MILES not a ratio, matches the ledger it was
+    built from, and reaches the per-model roll-up
+  - Books has the readout, in a 2-track grid
+
+
+NEXT
+
+northstarplan.md §8 ship order. The application panel and the REQS table are
+the next piece; the thresholds in §4 stay guesses until this number has been
+watched in real play.

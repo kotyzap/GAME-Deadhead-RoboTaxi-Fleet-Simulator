@@ -136,11 +136,25 @@ function loadableScript(html) {
     msgHtml.includes(A.money(S.cash)), msgHtml);
 
   // ---- nextTask()'s 'car' advice had the same hardcoded figure ------------
+  // A fresh Austin run (S.shiftNo===0) now hits showOwnCard()'s own branch
+  // (v0.85.0, northstarplan.md §2.2) — that copy deliberately quotes NO cash
+  // figure at all, since the whole point is that the free car costs nothing
+  // regardless of the balance. The original "quotes live cash, not a
+  // hardcoded figure" assertion still needs a real target: S.shiftNo=1 (a
+  // shift has run, the own-car offer is gone for good) is the scenario where
+  // the OLD wording — and its cash figure — still applies.
   A.newFleet('austin');
+  S.shiftNo = 1;
   const t = A.nextTask();
-  check('the "choose a vehicle" task quotes live cash',
+  check('the "choose a vehicle" task quotes live cash (once the own-car offer has passed)',
     t.key === 'car' && t.why.includes(A.money(S.cash)) &&
     !/thousand/i.test(t.why), t.why);
+
+  // ---- and the fresh-Austin own-car branch mentions no figure at all ------
+  A.newFleet('austin');
+  const tOwn = A.nextTask();
+  check('a fresh Austin run\'s advice is the own-car branch, not the old cash-quoting one',
+    tOwn.key === 'car' && /already own/i.test(tOwn.why) && !/\$/.test(tOwn.why), tOwn.why);
 
   // ---- and no card note quotes a starting balance either -----------------
   check('no catalogue note states what the player has',

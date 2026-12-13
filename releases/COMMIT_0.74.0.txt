@@ -1,0 +1,41 @@
+v0.74.0 — Manufacturer Promo ($99 car transfer) + no-car Clock On gate
+
+Two features from transferplan.md.
+
+1. Clock On now refuses outright with an empty fleet
+clockOn() used to be a no-op if S.cars.length was 0 — the button worked,
+the shift never really started earning anything, and nothing told the
+player why. It now shows a toast ("No cars in service here.") and returns
+before touching S.onClock/S.shiftNo at all.
+
+2. Manufacturer Promo — a $99 shortcut into a city, adjacent-city only
+Every city after the first opens with an empty garage, and the only way in
+used to be buying/renting/financing from the catalogue. Now, if the
+IMMEDIATELY PREVIOUS city in the unlock chain (austin->dallas->miami->
+tampa->orlando->sf) still has a car sitting in its own save slot, the
+garage offers a single CTA: bring that exact car in for a flat $99,
+regardless of real distance. The car drives in over a fixed 15-second
+map animation (camera fits both cities' real lat/lon for the duration;
+S.transferring gates offers/incidents/Paolo the same way ffwd already
+does) and lands with its odometer bumped by the REAL haversine distance
+between the two cities — the $99 fee and the 15s are both flat, but
+depreciation still sees the real mileage.
+
+One-shot per city: the moment ANY car is actually acquired in a city
+(buy/rent/finance, via acquire()) the promo is permanently closed for that
+city — PROG.promoUsed[cityId], set regardless of whether the promo itself
+was ever used, and surviving even a later repossession back to zero cars.
+No recall once confirmed: the $99 is debited and the car spliced out of
+the previous city's save slot the instant the button is clicked, not once
+the animation finishes.
+
+Paolo mentions it twice, both reusing the existing ad-hoc-card pattern
+(never stacked over #garage/#report): once tacked onto the "city unlocked"
+card if the player can't even afford to rent the cheapest thing in the
+catalogue, and once — at most ever, per city, via PROG.promoNudged — if
+they close the garage having bought nothing at all.
+
+Added: prevCityId(), haversineKm(), cheapestRentEntry(), promoEligible()/
+promoSourceFor(), promoConfirm(), startTransfer()/transferTick()/
+finishTransfer(), maybeNudgePromo(), the #gar-promo CTA row.
+Tests: test/clock-on-gate.test.js, test/promo-transfer.test.js.

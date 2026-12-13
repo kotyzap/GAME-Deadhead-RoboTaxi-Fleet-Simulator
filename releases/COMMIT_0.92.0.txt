@@ -1,0 +1,80 @@
+v0.92.0 — The tenth line becomes real: the SF hand-off
+
+northstarplan.md §8 step 9. Before this release, "relocate to San Francisco"
+was cosmetic — a static line at the bottom of the Application panel with no
+met() of its own, and the SF tab itself unlocked exactly like any other
+city: clock off Orlando's first shift and it's open, regardless of whether
+any of the nine requirements above it were ever cleared. A player could
+walk into the "final requirement" having met zero competencies.
+
+
+THE GATE, MADE REAL
+
+cityUnlocked('sf') now checks PROG.app.hired specifically, ahead of the
+generic needs/PROG.unlocked path every other city still uses. The old
+shift1@orlando gate still runs — it's what lets the tab exist on the strip
+at all — but progGates() now special-cases sf so crossing that gate never
+fires the ordinary "CITY unlocked" announcement or ray card. Announcing
+San Francisco open over a tab that's still padlocked the moment it's
+clicked would read as a bug, not a tease.
+
+
+THE INVITATION
+
+The moment appAllMet() (all 9 REQS) goes true, checkApp() fires a new
+one-shot ray card automatically — no click required, same overlay guard
+rayCityUnlocked() already uses (never over another card, the dodge game,
+the garage, or a report). The letter reuses rejectionLetterHtml()'s exact
+voice — same automated-corporate mailbox, this time reading "9 of 9"
+instead of a list of misses.
+
+"Accept the job" is the only place PROG.app.hired ever becomes true.
+"Not yet" dismisses safely (added to the same safe-dismiss whitelist as
+'garagewelcome' et al. — this must never reach raySkip(), which would
+silence Paolo and the whole tutorial for the price of deferring one job
+offer) and leaves a real way back in: a still-locked SF tab click, when
+appAllMet() is true and hired isn't, re-opens the same card instead of the
+generic "clock a shift in Orlando" lock message — which was stale anyway,
+since most players reaching this padlock have already done that. The
+"Apply now" console button and a manual re-application both route through
+the same appAllMet() check now, so applying at 9/9 shows the acceptance
+letter, not a rejection.
+
+New PROG.app.invited flag (additive, same shape as offered) — records that
+the card has been generated at least once, so the automatic path can't
+repeat itself. It is not consent; the manual re-open paths ignore it.
+
+
+COSMETIC FOLLOW-THROUGH
+
+The tenth line in appRowsHtml() (console panel + shift report's wide block)
+now reads PROG.app.hired directly and flips to a real checkmark once hired
+— it was static text before, the one row in the list that never answered
+its own question. LOCK_LINES.sf and the locked-tab hover tooltip both
+stopped naming "finish a shift in Orlando" (stale once cityUnlocked('sf')
+no longer keys off it) and now point at the live 9-requirement count
+instead, read straight off REQS/PROG.app — the same number the console
+panel and rejection letter already show, so it can't drift from what the
+Application actually says.
+
+
+TESTS
+
+New test/sf-handoff.test.js, 30 assertions: the gate itself (9/9 without
+hired still locked; hired unlocks regardless of stale PROG.unlocked/gateMet
+state); progGates() never announces sf; the automatic invitation fires
+exactly once and only past its own guard; accepting is the sole path to
+hired; declining is safe (no raySkip(), invited stays latched, hired stays
+false) and leaves the locked-tab click as a real way back in; the manual
+Apply path branches correctly on appAllMet(); the tenth line's checkmark.
+
+Full suite re-run clean (only the expected version.test.js gap before this
+file existed).
+
+
+NEXT
+
+northstarplan.md §7 — the SF scenario rework itself (supervisor
+accountability, judgment-based stakes instead of bankruptcy, and the
+camera depth from cameraplan.md). Marked not-optional in the plan; this
+release only builds the door, not what's behind it.

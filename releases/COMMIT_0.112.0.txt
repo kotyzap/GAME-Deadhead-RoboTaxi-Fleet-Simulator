@@ -1,0 +1,39 @@
+v0.112.0 — Tampa joins the city-arrival portrait gallery
+
+Same-day follow-on to v0.111.0 (Orlando): Pavel sent a fourth Paolo-in-city
+photo, Tampa this time — Paolo beside the badged car downtown, Ybor City and
+Tampa Riverwalk signage in frame.
+
+Converted identically to the first three: PIL, resized to 1400px wide, JPEG
+quality 84 (~398KB, down from an 8MB/1792x2390 source PNG).
+
+CITY_PAOLO_PHOTO now holds dallas/miami/orlando/tampa. Austin and SF are the
+only two real cities left without a portrait, and neither needs one for this
+screen specifically — rayCheck() already excludes both from ever showing
+showCityArrival() (Austin has its own Day-1 opener, SF is the finale) — so
+they exist purely as the fallback proof in tests now, alongside a genuinely
+made-up city id.
+
+No logic changed anywhere else, again exactly per the fallback design from
+v0.110.0: CITY_PAOLO_PHOTO just grows another key.
+
+
+TESTS
+
+city-arrival.test.js updated: Tampa moved out of the "uncovered city falls
+back" examples and into its own "gets its own portrait" assertion alongside
+Dallas/Miami/Orlando. Austin and SF now cover the fallback case (both
+genuinely have no portrait and never will need one for this particular
+screen), plus a new made-up id ('nowhere') to prove the fallback isn't
+secretly keyed to a real-city allowlist. All 22 checks pass.
+
+
+FILES
+
+  deadhead.html                   CITY_PAOLO_PHOTO gains tampa; comment
+                                  updated from "...and Orlando" to
+                                  "...Orlando, and Tampa"
+  paolo-tampa.jpg                  new asset (project root)
+  deploy/public/paolo-tampa.jpg    new asset (mirrored)
+  deploy/public/index.html         mirrored (parity checked)
+  deploy/test/city-arrival.test.js updated for the fourth portrait

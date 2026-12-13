@@ -650,6 +650,9 @@ body{
    a lot of space"). .citytab's own rules — padding, tone bar, locked
    styling — are untouched either way; #city-pop's own overrides (above)
    are what make the SAME markup read as a list once it is inside there. */
+/* improve01236 #20: a lingering tap used to select the label (seen on
+   #rs-go under touch). Buttons are controls, not prose. */
+button,.ghost{-webkit-user-select:none;user-select:none}
 .ghost{display:flex;align-items:center;gap:7px;background:var(--inset);box-shadow:var(--hi-1);border:1px solid var(--glass-brd);
   border-radius:var(--r-ctl);height:30px;padding:0 12px;font:inherit;font-size:12px;font-weight:500;
   color:var(--text-2);cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
@@ -688,6 +691,7 @@ body{
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));
   font-size:12px}
 #settings-pop[hidden]{display:none}
+#set-row-exit{display:none}   /* phones only — see the <=760px block (improve01236 #19) */
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;
   padding:4px 4px 4px 6px}
 .set-row+.set-row{border-top:1px solid var(--brd)}
@@ -733,7 +737,10 @@ body{
    natural height and gains nothing from slack. The Fleet roster is a LIST
    that grows with the fleet, and is the one panel on that side that wants
    every row it can get. So the tightening applies to the right wing alone. */
-#wing-right{grid-template-rows:minmax(0,.72fr) minmax(0,2.28fr)}
+/* v0.124.5: Books' metrics went to one row, so its share drops .72 -> .45
+   and the freed height is handed to MESSAGES alone (see #stack-right) —
+   Incidents, Application and Offers keep the same absolute height. */
+#wing-right{grid-template-rows:minmax(0,.45fr) minmax(0,2.55fr)}
 .stack{display:grid;
   /* No fixed track count. The right stack holds THREE panels; with two
      explicit tracks the third was auto-placed into an implicit `auto` row
@@ -756,7 +763,10 @@ body{
    list that has to be edited in step with something else, and rots in
    silence when it isn't. console-tracks.test.js now asserts the counts
    match, in both stacks. */
-#stack-right{grid-template-rows:minmax(0,.7fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.8fr)}
+/* v0.124.5: re-based on the stack's new 2.55fr share. Same absolute heights
+   as before for Incidents (.4), Application (.4) and Offers (1.03); Messages
+   .456 -> .73 takes everything Books gave up. */
+#stack-right{grid-template-rows:minmax(0,.4fr) minmax(0,.73fr) minmax(0,.4fr) minmax(0,1.03fr)}
 /* Platforms lists exactly two feeds — PLATFORMS is a two-element constant, not
    a growing list — so an equal 1fr share left it half empty while Rapid
    network, which carries five real charger sites plus two tariff metrics, had
@@ -1050,6 +1060,15 @@ html[data-theme="night"] .contract .sig{color:#1B2030}
 .metrics{display:grid;gap:6px;margin-bottom:9px}
 .metrics.c3{grid-template-columns:repeat(3,1fr)}
 .metrics.c2{grid-template-columns:repeat(2,1fr)}
+/* Books' one-row strip. 17px, not the 20px tile default: four cells in a
+   440-520px wing leave ~80-100px of text width, and "$-1,234.56" must fit
+   without wrapping. Smaller again at the 440px wing (<=2199px, below). */
+.metrics.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.metrics.c4 .metric b{font-size:17px;white-space:nowrap}
+/* One-line labels too ("Gross", not "Gross today" — the panel's own TODAY
+   tag already says it): a label wrapping to two lines in one cell made that
+   tile taller than its neighbours at the 440px wing. */
+.metrics.c4 .lbl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .metric{background:var(--inset);border-radius:7px;padding:7px 9px;box-shadow:var(--hi-1)}
 .metric b{display:block;font-weight:500;font-size:20px;margin-top:2px;letter-spacing:-.01em}
 .metric small{font-size:11px;color:var(--text-4);font-weight:400}
@@ -1156,6 +1175,7 @@ html[data-theme="night"] .console{background:rgba(39,44,51,.4);
   display:grid;place-items:center;transition:background var(--dur-base) var(--ease),border-color var(--dur-base)}
 .t-app .ring .ms{font-size:20px;color:#fff}
 .t-app label{font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:rgba(255,255,255,.72);cursor:pointer}
+.t-app .lb-short{display:none}
 .t-app:hover .ring{border-color:#fff}
 .t-app[aria-pressed="true"] .ring{border-color:transparent;border-radius:9px}
 .t-app[aria-pressed="true"] label{color:#fff}
@@ -1197,6 +1217,14 @@ html[data-theme="night"] .console{background:rgba(39,44,51,.4);
    with no real information gain, so it gets a plain darken instead — see
    .map-sat below. */
 #map.night .leaflet-tile-pane{filter:var(--tile-filter)}
+/* v0.124.2 (Pavel: "the grid of photo map is blinking when car is moving and
+   frame is so visible"). The light --map-bg showed through the sub-pixel
+   seams between satellite tiles and through every new tile while it faded
+   in, so follow-cam panning drew a flickering white grid over dark imagery.
+   Under satellite the container is now dark, so a seam or a late tile reads
+   as shadow, not as a bright frame. Reproduced side by side in a browser:
+   seams gone. Standard (OSM) tiles are light and keep the light background. */
+#map.map-sat{background:#1E2421}
 #map.night.map-sat .leaflet-tile-pane{filter:brightness(.55) saturate(.85)}
 /* Weather overlay canvas: a sibling of #map, not a Leaflet layer. #map is
    position:absolute with z-index:auto, so it is NOT its own stacking
@@ -1254,6 +1282,30 @@ html[data-theme="night"] .console{background:rgba(39,44,51,.4);
   box-shadow:0 1px 6px rgba(0,0,0,.28);
   transition:background var(--dur-fast),border-color var(--dur-fast),opacity var(--dur-fast)}
 #dh-follow .ms{font-size:14px}
+/* Incident alert pill (v0.124.5). Only where the Incidents panel is NOT next
+   to the map (<=1499px, stacked layout) — on desktop the panel itself sits
+   beside the map and already blinks. z-index 1150: above #map-lock (1100),
+   so it is tappable while the phone map is gesture-locked, and below the
+   dodge camera (1200), which covers it once Take control is open. */
+#inc-alert{display:none}
+@media (max-width:1499px){
+  #inc-alert:not([hidden]){position:absolute;top:10px;left:50%;
+    transform:translateX(-50%);z-index:1150;display:flex;align-items:center;
+    gap:7px;max-width:calc(100% - 20px);padding:7px 14px 7px 11px;
+    border:1px solid rgba(255,255,255,.35);border-radius:20px;
+    background:#C97A0A;color:#fff;font:inherit;font-size:12px;font-weight:600;
+    white-space:nowrap;cursor:pointer;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);animation:inc-pulse 1.4s ease-in-out infinite}
+  #inc-alert.crit{background:#D23A30}
+  #inc-alert .ms{font-size:16px;flex:0 0 auto}
+  #inc-alert span:not(.go){min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #inc-alert .go{flex:0 0 auto}
+  #inc-alert .go{opacity:.95;text-decoration:underline;text-underline-offset:2px}
+}
+@keyframes inc-pulse{0%,100%{box-shadow:0 2px 10px rgba(0,0,0,.35),0 0 0 0 rgba(255,176,32,.7)}
+  50%{box-shadow:0 2px 10px rgba(0,0,0,.35),0 0 0 7px rgba(255,176,32,0)}}
+@media (prefers-reduced-motion:reduce){#inc-alert{animation:none}}
 #dh-follow:hover{background:rgba(23,26,32,.95);border-color:rgba(255,255,255,.5)}
 #dh-follow[aria-pressed="true"]{background:var(--accent);border-color:transparent}
 #dh-follow[aria-pressed="true"]:hover{opacity:.88;background:var(--accent)}
@@ -1287,9 +1339,35 @@ html[data-theme="night"] .console{background:rgba(39,44,51,.4);
   transition:transform .25s linear}
 .carpin svg{display:block;overflow:visible;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
-.carpin.on svg{filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.95))
-  drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+/* LIVERY (v0.124.1, Pavel: "grayed other cars are almost invisible").
+   Your fleet wears the CITY colour; state moves from the body fill to a glow
+   (green charging, amber blocked, red stranded — none while idle or on a
+   trip, the normal states). The selected car: see .carpin.on below
+   (was white until 0.124.4). CSS fill/stroke beat the SVG presentation attributes in
+   carPinHtml(), so the markup is unchanged. */
+.carpin:not(.amb) .dh-cpbody{fill:var(--accent)}
+.carpin[data-st=toCharge] svg,.carpin[data-st=charging] svg{
+  filter:drop-shadow(0 0 2px #34D27A) drop-shadow(0 0 4px #34D27A)}
+.carpin[data-st=blocked] svg{
+  filter:drop-shadow(0 0 2px #FFB020) drop-shadow(0 0 4px #FFB020)}
+.carpin[data-st=stranded] svg,.carpin[data-st=recovery] svg{
+  filter:drop-shadow(0 0 2px #FF4D4D) drop-shadow(0 0 5px #FF4D4D)}
+/* Selected (v0.124.4, Pavel: the white selected car "is not visible on the
+   photo map"): stays in the city colour but BRIGHTER — --city-tint, the
+   light variant of the same hue — with a white edge and a tint halo. The
+   halo plus the 1.22x scale is what sets it apart from the rest of the
+   fleet, not a different colour, so no city/state collision comes back. */
+.carpin.on .dh-cpbody{fill:var(--city-tint);stroke:#fff;stroke-width:1.6}
+.carpin.on svg{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)
+  drop-shadow(0 0 4px var(--city-tint)) drop-shadow(0 0 9px var(--city-tint))}
 .carpin.on .cp-rot{scale:1.22}
+/* Ambient robotaxis (other operators' cars). Scenery, not controls: no
+   pointer, no tooltip. Near-white with a dark edge so they read on both
+   satellite and standard tiles; 0.8x so they never compete with the fleet. */
+.carpin.amb{pointer-events:none;opacity:.75}
+.carpin.amb .cp-rot{scale:.8}
+.carpin.amb .dh-cpbody{fill:#F2F4F7;stroke:rgba(20,24,30,.75)}
+.carpin.amb svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
 .chpin{display:grid;place-items:center;border-radius:3px;background:var(--card-txt);color:#fff;font-size:11px}
 .chpin .ms{font-size:13px}
 
@@ -1636,7 +1714,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);
     align-items:center}
   .t-chg>.t-chg-row{display:contents}
-  .t-chg>button{margin:0 12px;align-self:center}
+  /* 0.124.9: in the 1.4fr column the label rendered as 'Send to charg' on a
+     phone. Own row under the cells: full label, and room for the note. */
+  .t-chg>button{grid-column:1/-1;margin:6px 12px 10px;align-self:stretch}
   .t-chg>.sub{display:none}
 }
 
@@ -1717,6 +1797,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   .tb-item b{font-size:14px}
   .tb-cash b{font-size:17px}
   .metric b{font-size:19px}
+  .metrics.c4 .metric b{font-size:15px}
   .p-head{padding:9px 12px}
   .p-body{padding:9px 12px 11px}
   td{padding:7px 0;font-size:12px}
@@ -2013,7 +2094,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 
 @media (max-width:760px){
   html,body{overflow-x:hidden;overscroll-behavior-x:none}
+  /* A phone is one column of panels that scroll anyway; four cells of ~75px
+     would only shrink the numbers. Books goes back to two rows of two. */
+  .metrics.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics.c4 .metric b{font-size:17px}
   .app{padding:7px;gap:7px;max-width:100%}
+  /* improve01236 #19: a 44px "Exit the game" one thumb-slip from the gear.
+     On phones it lives in the settings popover instead (#set-row-exit). */
+  #exit-btn{display:none}
+  #set-row-exit{display:flex}
   #bgmap{pointer-events:none}
 
   /* ---- top bar: wraps onto as many lines as it needs ----
@@ -2065,10 +2154,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   .t-apps{flex:0 0 58px;justify-content:flex-start;gap:2px;padding:0 4px;
     overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
   .t-apps::-webkit-scrollbar{display:none}
-  .t-app{flex:1 0 auto;min-width:42px;padding:4px 1px;gap:4px}
+  /* 0.124.9: nine apps now, and flex:1 0 auto let 'Application' push Trophies
+     off the right edge of a 393px phone with no hint the strip scrolled. Equal
+     shares, a tighter label, and a short label for the one long name. */
+  .t-app{flex:1 1 0;min-width:0;padding:4px 0;gap:4px}
   .t-app .ring{width:30px;height:30px}
   .t-app .ring .ms{font-size:16px}
-  .t-app label{font-size:8px;letter-spacing:.05em}
+  .t-app label{font-size:7.5px;letter-spacing:0;white-space:nowrap}
+  .t-app .lb-long{display:none}
+  .t-app .lb-short{display:inline}
 
   .t-card{margin:6px}
   .t-cardbar{flex:0 0 30px;padding:0 9px;gap:7px}
@@ -2193,7 +2287,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
      #10). Bumping height only at this tier keeps the compact desktop/tablet
      chrome untouched. */
   .topbar .ghost{height:38px}
-  .topbar .seg button{height:38px}
+  /* 0.124.8: five speed buttons (8x added). 27px keeps the row the same width
+     as the old four at 33px, so the icons stay on the second row. */
+  .topbar .seg button{height:38px;min-width:27px;padding:0 1px}
   .sv-danger button{height:36px;padding:0 12px}
   #dh-cp-close{width:36px;height:36px}
   .dh-close{padding:8px 10px}
@@ -2398,6 +2494,41 @@ tr[data-car].on td{background:var(--inset)}
    Styled as an iMessage thread: Ray is texting the player, so the beat
    reads as a received bubble (grey, tail bottom-left) under a contact
    header, with the actions as a chip row below — not as a dialog box. */
+/* ---- PHONE OFFER BAR (v0.124.7) ----------------------------------------
+   Pavel, 2026-10-17, from the iPhone 14 Pro playtest (mobile-test-0.124.6.md
+   P1-1): at 393x659 every offer's Accept sat off-screen — the console's NOW
+   row at y=772, the Offers panel's at ~2000 — against a 10 s countdown, and
+   nothing in the map view said an offer existed at all. 8 of 8 missed.
+
+   A fixed bar at the bottom of the VISIBLE viewport, phones only. Positioned
+   from the top with --vis-h (innerHeight, see #prologue's note) rather than
+   bottom:0, because on iOS a fixed bottom:0 sits under the browser toolbar.
+   Shows the offer that expires first; the Offers panel keeps the full list.
+   Hidden while anything modal is up (#ray, a .modal, the prologue, intro) —
+   those own the screen, and #ray's own card uses the same bottom strip. */
+#offer-bar{display:none}
+@media (max-width:760px){
+  #offer-bar{position:fixed;left:8px;right:8px;z-index:58;
+    top:calc(var(--vis-h,100vh) - 8px - env(safe-area-inset-bottom));transform:translateY(-100%);
+    background:var(--sheet);border:1px solid var(--glass-brd);border-radius:16px;
+    box-shadow:0 14px 34px -10px var(--sheet-sh),var(--hi);padding:10px 12px 11px;
+    backdrop-filter:blur(var(--blur)) saturate(var(--sat));-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
+  #offer-bar.on{display:block}
+  #offer-bar .ob-top{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px}
+  #offer-bar .ob-top b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #offer-bar .ob-top .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  #offer-bar .ob-net{margin-left:auto;font-weight:600;font-size:15px;white-space:nowrap}
+  #offer-bar .ob-rt{font-size:11.5px;color:var(--text-2);margin:2px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #offer-bar .ob-act{display:flex;gap:8px;align-items:center}
+  #offer-bar .ob-act button{height:44px;border-radius:12px;font:inherit;font-size:15px;cursor:pointer;
+    border:1px solid var(--glass-brd);background:var(--inset);color:inherit}
+  #offer-bar .ob-act .acc{flex:1;background:linear-gradient(180deg,var(--accent-hi),var(--accent));border-color:transparent;color:#fff;font-weight:500}
+  #offer-bar .ob-act .dec{width:76px}
+  #offer-bar .ob-cd{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  #offer-bar.warn .ob-cd{color:#E0453C}
+  /* So the last panel can still be scrolled clear of the bar. */
+  body.has-offerbar{padding-bottom:132px}
+}
 #ray{position:fixed;left:18px;bottom:122px;z-index:70;width:330px;
   max-height:calc(100vh - 40px);max-height:calc(100svh - 40px);overflow-y:auto;
   background:var(--panel-solid);border:1px solid var(--glass-brd);border-radius:var(--r-srf);
@@ -2761,7 +2892,12 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
    measure a mobile browser's own chrome height, so this raises the floor
    generously and adds env(safe-area-inset-bottom) on top for whichever
    devices do report a real inset. */
-#prologue{position:fixed;inset:0;z-index:92;display:grid;place-items:end center;
+/* Height from window.innerHeight (--vis-h, set by syncVisH()), not inset:0
+   (Pavel, 2026-10-17, iPhone: Read/Decline row fully hidden). On iOS the
+   fixed containing block runs on UNDER the bottom browser toolbar, while
+   innerHeight is the part actually visible — #ray already clamps against
+   innerHeight, which is why its card stayed on screen and this didn't. */
+#prologue{position:fixed;inset:0;bottom:auto;height:var(--vis-h,100%);z-index:92;display:grid;place-items:end center;
   padding:clamp(88px,21vh,230px) 16px calc(18px + env(safe-area-inset-bottom))}
 @media (max-width:760px){
   #prologue{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
@@ -2941,10 +3077,14 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
 #prologue.pro-max .pro-btn{height:48px;font-size:15px;border-radius:24px}
 #prologue.pro-max .pro-thread{gap:11px;padding:16px 10px 6px}
 @media (max-width:420px){
-  .pro-phone{width:96vw;border-radius:26px}
+  /* Screen minus #prologue's 2x16px side padding, not 96vw: 96vw + that
+     padding is wider than the screen, so the handset was clipped at the
+     edge. Not width:100% — the grid column is content-sized, so a
+     percentage collapses the phone to a sliver. */
+  .pro-phone{width:calc(100vw - 32px);border-radius:26px}
   .pro-msg,.pro-shot{max-width:92%}
   /* Already edge to edge on a phone — maximising can only change the type. */
-  #prologue.pro-max .pro-phone{width:98vw}
+  #prologue.pro-max .pro-phone{width:calc(100vw - 28px)}
   #prologue.pro-max .pro-msg,#prologue.pro-max .pro-shot{max-width:92%}
 }
 /* Short landscape (a laptop, or a phone on its side): the phone would be taller
@@ -3602,6 +3742,14 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
    card is a decision the player hasn't made yet (unlike .owned, which marks
    a unit already in service), it just happens to cost nothing. */
 .card.owncar{border-color:var(--accent)}
+/* improve01236 #23: on the very first visit the six catalogue cards sit
+   behind one button until asked for — display:contents keeps them direct
+   grid children of .cards once revealed. */
+.gar-more-wrap{display:contents}
+.gar-more-wrap[hidden]{display:none}
+#gar-more{grid-column:1/-1;justify-self:start;height:34px;padding:0 14px;font:inherit;font-size:12.5px;
+  cursor:pointer;border-radius:10px;border:1px solid var(--glass-brd);background:var(--inset);color:var(--text-2)}
+#gar-more:hover{border-color:var(--accent);color:var(--accent)}
 /* The competency promo — northstarplan.md §4a. --s-charge (the same green
    .owned uses): this card only ever exists because the player already
    cleared a real bar, so it reads as an earned, positive state rather than
@@ -3778,6 +3926,107 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
 .t-app.locked{opacity:.3;pointer-events:none}
 .tb-item.locked b{color:var(--text-4)}
 
+
+/* ================= PHONE SHELL (v0.125.0) =================
+   Phones (<=760px, body.pshell set by psSync()) stop being a scrolling stack
+   of panels. The map is the whole screen; a status bar sits on top, the
+   offer bar and six tabs at the bottom, and every panel opens as ONE bottom
+   sheet at a time (.ps-on, see psOpen()). Nothing is reparented: the layout
+   containers become display:contents so each panel can be position:fixed
+   where it already lives, which keeps every id, listener and tutorial
+   target exactly where the rest of the script expects it.
+   Bottom-anchored pieces are placed from the top with --vis-h and
+   translateY(-100%) — same reason as #offer-bar: iOS Safari's toolbar. */
+#ps-top,#ps-now,#ps-tabs,#ps-more{display:none}
+body.pshell{padding-bottom:0!important;overflow:hidden}
+body.pshell #bgmap,body.pshell #bgtint{display:none}
+body.pshell .app{position:fixed;left:0;top:0;width:100%;height:var(--vis-h,100%);padding:0;gap:0;display:block}
+body.pshell .ops,body.pshell .wing,body.pshell .stack,body.pshell .console,
+body.pshell .t-inner,body.pshell .t-card,body.pshell .t-cardbody{display:contents}
+body.pshell .topbar,body.pshell .panel,body.pshell .t-side,body.pshell .t-ctl,
+body.pshell .t-status,body.pshell .t-apps,body.pshell .t-cardbar,body.pshell .dh-ph{display:none}
+body.pshell #map-wrap{position:fixed;left:0;top:0;width:100%;height:var(--vis-h,100%);min-height:0;z-index:1}
+body.pshell #map{position:absolute;inset:0;height:auto;min-height:0;max-height:none;flex:none}
+body.pshell #map-lock{display:none}
+body.pshell .leaflet-top{top:140px}
+body.pshell .leaflet-bottom{bottom:calc(64px + env(safe-area-inset-bottom))}
+body.pshell #dh-recenter,body.pshell #dh-follow{left:10px;bottom:auto;min-height:44px}
+body.pshell #dh-recenter{top:150px}
+body.pshell #dh-follow{top:202px}
+body.pshell #inc-alert:not([hidden]){top:106px;z-index:1150;min-height:44px;font-size:13px}
+body.pshell #dodge-incar{padding-bottom:150px}
+/* ---- sheets ---- */
+body.pshell .ps-on{display:block;position:fixed;left:0;right:0;
+  top:calc(var(--vis-h,100vh) - 64px - env(safe-area-inset-bottom));transform:translateY(-100%);
+  max-height:calc(var(--vis-h,100vh) - 294px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;z-index:40;margin:0;border-radius:22px 22px 0 0;
+  background:var(--card-s);box-shadow:0 -6px 24px rgba(20,24,31,.18);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+body.pshell.dimmed .ps-on{z-index:71}
+body.pshell .panel.ps-on{height:auto!important;padding-top:6px}
+body.pshell .panel.ps-on::before{content:'';display:block;width:40px;height:5px;border-radius:3px;
+  margin:4px auto 2px;background:var(--text-4,#B8BCC4)}
+body.pshell .panel.ps-on .p-body{display:block!important;max-height:none!important;overflow:visible}
+body.pshell .panel.ps-on .p-head::after{display:none}
+body.pshell .topbar.ps-on{display:flex;padding:14px 12px 12px}
+body.pshell .t-side.ps-on{display:flex;padding:14px 10px 12px}
+body.pshell .t-ctl.ps-on{display:flex;flex:none;height:auto;background:var(--c-black);padding:16px 6px 12px;justify-content:space-around}
+body.pshell .t-ctl.ps-on .cell{padding:7px 20px}
+body.pshell:has(#dodge-incar:not([hidden])) :is(#ps-top,#ps-now,#ps-tabs,.ps-on),
+body.pshell:has(#dh-console-panel:not([hidden])) :is(#ps-top,#ps-now,#ps-tabs,.ps-on,#offer-bar){display:none!important}
+/* ---- status bar ---- */
+body.pshell #ps-top{display:flex;align-items:center;gap:6px;position:fixed;left:8px;right:8px;top:8px;
+  height:56px;padding:0 6px 0 2px;border-radius:18px;background:var(--card-s);color:var(--text-1);
+  box-shadow:0 6px 24px rgba(20,24,31,.16);z-index:56;font-family:var(--font)}
+#ps-top button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#ps-city{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;
+  background:none;border:0;padding:4px 10px;color:inherit;text-align:left}
+#ps-sub{max-width:100%;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ps-cash{font-size:20px;font-weight:700;line-height:1.15}
+#ps-clock{flex:0 0 auto;height:44px;padding:0 12px;border-radius:12px;border:0;background:var(--accent);
+  color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+#ps-clock.on{background:transparent;color:var(--text-1);border:1.5px solid var(--text-4,#B8BCC4)}
+#ps-clock:disabled{opacity:.45}
+#ps-speed,#ps-pause{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  border:1.5px solid var(--text-4,#B8BCC4);background:transparent;color:var(--text-1);font-weight:700;font-size:14px}
+#ps-pause[aria-pressed="true"]{background:var(--text-1);color:var(--card-s);border-color:var(--text-1)}
+body.pshell #ps-now:not([hidden]){display:block;position:fixed;left:8px;right:8px;top:68px;height:32px;
+  padding:0 12px;border:0;border-radius:12px;background:var(--card-s);color:var(--text-1);
+  box-shadow:0 3px 12px rgba(20,24,31,.14);z-index:55;font:inherit;font-size:12.5px;font-weight:500;
+  text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#ps-now b{font-weight:700;color:var(--text-3);margin-right:6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+/* ---- tabs ---- */
+body.pshell #ps-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;
+  top:var(--vis-h,100vh);transform:translateY(-100%);height:calc(64px + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);background:var(--card-s);
+  border-top:1px solid var(--brd);z-index:57;font-family:var(--font)}
+#ps-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border:0;background:none;color:var(--text-3);font:inherit;font-size:11px;font-weight:600;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#ps-tabs button .ms{font-size:22px}
+#ps-tabs button[aria-pressed="true"]{color:var(--accent)}
+#ps-tabs button.ps-new::after{content:'';position:absolute;top:9px;left:50%;margin-left:8px;width:9px;height:9px;
+  border-radius:50%;background:#D23A30;box-shadow:0 0 0 2px var(--card-s)}
+/* ---- "More" sheet ---- */
+body.pshell #ps-more.ps-on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:18px 12px 14px;
+  font-family:var(--font)}
+#ps-more button{display:flex;align-items:center;gap:9px;min-height:52px;padding:0 14px;border-radius:14px;
+  border:1.5px solid var(--brd);background:var(--inset);color:var(--text-1);font:inherit;font-size:14px;
+  font-weight:600;text-align:left;cursor:pointer;touch-action:manipulation}
+#ps-more button .ms{font-size:19px;color:var(--text-3)}
+/* ---- offer bar joins the shell ---- */
+body.pshell #offer-bar{top:calc(var(--vis-h,100vh) - 72px - env(safe-area-inset-bottom));border-radius:18px}
+body.pshell #offer-bar .ob-act button{height:48px}
+body.pshell #offer-bar{background:var(--card-s);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 6px 24px rgba(20,24,31,.18)}
+body.pshell.ps-sheet #offer-bar{top:106px;transform:none}
+/* the full list is on screen — a second copy of its first row would only cover the map */
+body.pshell:has(#panel-offers.ps-on) #offer-bar{display:none}
+/* map buttons would sit under the offer bar while it is up top; the map is mostly covered anyway */
+body.pshell.ps-sheet #dh-recenter,body.pshell.ps-sheet #dh-follow{display:none}
+body.pshell.ps-sheet #offer-bar .ob-rt{display:none}
+body.pshell.ps-sheet #offer-bar .ob-top{margin-bottom:8px}
+body.pshell.ps-sheet:has(#inc-alert:not([hidden])) #offer-bar{top:156px}
+
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
   /* animation:none above erases the nav flash entirely, which would leave
@@ -3914,7 +4163,8 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
     <div class="seg" id="seg" role="group" aria-label="Time speed">
       <button data-speed="0" aria-pressed="false" aria-label="Pause"><svg class="ms" style="font-size:15px;vertical-align:-3px"><use href="#i-pause"/></svg></button>
       <button data-speed="1" aria-pressed="false">1&times;</button>
-      <button data-speed="4" aria-pressed="true">4&times;</button>
+      <button data-speed="4" aria-pressed="false">4&times;</button>
+      <button data-speed="8" aria-pressed="true">8&times;</button>
       <button data-speed="20" aria-pressed="false">20&times;</button>
     </div>
     <button class="ghost" id="garage-btn" aria-label="Garage"><svg class="ms"><use href="#i-car"/></svg><span>Garage</span></button>
@@ -4069,7 +4319,7 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
              pattern Trophies uses below), so no branch needed in the nav
              click handler. id="app-application" carries the badge, same
              pattern as id="app-trophy" below it. -->
-        <button class="t-app" id="app-application" data-c="green" aria-pressed="false" data-gate="fleet" data-panel="panel-application"><span class="ring"><svg class="ms"><use href="#i-briefcase"/></svg></span><label>Application</label></button>
+        <button class="t-app" id="app-application" data-c="green" aria-pressed="false" data-gate="fleet" data-panel="panel-application"><span class="ring"><svg class="ms"><use href="#i-briefcase"/></svg></span><label><span class="lb-long">Application</span><span class="lb-short">Apply</span></label></button>
         <!-- Opens a modal rather than flashing a panel, so it needs its own
              id and a branch in the nav handler alongside app-map/app-camera
              — the generic `data-panel` path would have nothing to flash. -->
@@ -4117,6 +4367,12 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
               <svg class="ms"><use href="#i-recenter"/></svg><span>Follow</span>
             </button>
 
+            <!-- Incident alert ON the map (v0.124.5). Below 1500px the layout
+                 stacks: the map is on top and the Incidents panel is a long
+                 scroll below it, so a blocked car only blinked somewhere the
+                 player could not see. This pill is the same entry point as the
+                 panel's "Take control" card. Filled in by render(). -->
+            <button id="inc-alert" type="button" hidden></button>
             <!-- "Take control" plays right here, in the car's own display,
                  rather than a popup modal — Pavel's framing: you're watching
                  an in-car camera, not a separate app. Sits over #map so
@@ -4304,9 +4560,9 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
         <div class="cell">
           <div class="spd">
             <svg class="ms"><use href="#i-speed"/></svg>
-            <input type="range" id="spd" min="0" max="3" step="1" value="0" aria-label="Time speed">
+            <input type="range" id="spd" min="0" max="4" step="1" value="0" aria-label="Time speed">
           </div>
-          <div class="dots"><i class="on"></i><i class="on"></i><i class="hot"></i><i></i></div>
+          <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="hot"></i><i></i></div>
           <span class="cap">Sim speed</span>
           <button class="ihelp" data-help="ctl-speed" tabindex="0" aria-label="What is this?">i</button>
         </div>
@@ -4318,12 +4574,13 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
       <section class="panel" id="panel-books">
         <div class="p-head"><svg class="ms"><use href="#i-receipt"/></svg><h2>Books</h2><button class="ihelp" data-help="panel-books" tabindex="0" aria-label="What is this section?">i</button><span class="tag">today</span></div>
         <div class="p-body" id="pb-books">
-          <!-- c2, not c3: this is four metrics now (deadhead % joined them),
-               and 4-in-a-3-track grid strands one alone on a second row. Two
-               tidy rows of two, and the cells get wider in the wing. -->
-          <div class="metrics c2">
-            <div class="metric"><span class="lbl">Gross today</span><b id="bk-gross">$0</b></div>
-            <div class="metric"><span class="lbl">Net today</span><b id="bk-net">$0</b></div>
+          <!-- c4 (v0.124.5, Pavel: "make Books one line so Messages will be
+               displayed more"): all four metrics in one row; the height it
+               frees goes to Messages via #wing-right / #stack-right. Phones
+               (<=760px) fall back to two rows of two — see .metrics.c4 there. -->
+          <div class="metrics c4">
+            <div class="metric"><span class="lbl">Gross</span><b id="bk-gross">$0</b></div>
+            <div class="metric"><span class="lbl">Net</span><b id="bk-net">$0</b></div>
             <div class="metric"><span class="lbl" id="bk-cpm-l">Cost / mile</span><b id="bk-cpm">&mdash;</b></div>
             <div class="metric"><span class="lbl">Deadhead</span><b id="bk-empty">&mdash;</b></div>
           </div>
@@ -4398,7 +4655,7 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
 <div id="settings-pop" role="dialog" aria-modal="false" aria-label="Settings" hidden>
   <div class="set-row">
     <span class="set-lbl">Theme</span>
-    <button class="ghost" id="theme" aria-label="Night" title="Switch to night theme"><svg class="ms"><use href="#i-moon"/></svg><span id="theme-tag">Night</span></button>
+    <button class="ghost" id="theme" aria-label="Night" title="Switch to night theme"><svg class="ms"><use href="#i-moon"/></svg><span id="theme-tag">Day</span></button>
   </div>
   <div class="set-row">
     <span class="set-lbl">Sound</span>
@@ -4414,6 +4671,10 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
          they match the mapStyle default (satellite) so the markup never reads
          as a third opinion about what the map is showing. -->
     <button class="ghost units" id="mapstyle" aria-label="Map style: satellite. Click to switch to standard."><span id="mapstyle-tag">Satellite</span></button>
+  </div>
+  <div class="set-row">
+    <span class="set-lbl">Other robotaxis</span>
+    <button class="ghost" id="ambient" aria-label="Other robotaxis: on. Click to hide." aria-pressed="true" title="Other robotaxis: on"><span id="ambient-tag">On</span></button>
   </div>
   <!-- storyplan.md §4.1 — Paolo on/off. The ROW is hidden until the player has
        unlocked a second city (paintRay() below): Austin's scripted first day is
@@ -4431,6 +4692,12 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
        donation ask is exactly the kind of thing a settings menu is for: still
        findable, no longer occupying prime real estate on every screen.
        Separated by a rule because it is an ASK, not a setting. -->
+  <!-- improve01236 #19: phones only (CSS shows it <=760px, where the topbar
+       #exit-btn is hidden). Same action, one safer step away from the gear. -->
+  <div class="set-row" id="set-row-exit">
+    <span class="set-lbl">Exit</span>
+    <button class="ghost" id="exit-btn-menu" aria-label="Exit the game" title="Exit to the sign-in screen"><svg class="ms"><use href="#i-exit"/></svg><span>Sign-in screen</span></button>
+  </div>
   <div class="set-row set-give">
     <span class="set-lbl">Support</span>
     <button class="ghost" id="coffee" aria-label="Buy the developer a coffee" title="Buy the developer a coffee"><svg class="ms"><use href="#i-coffee"/></svg><span>Coffee</span></button>
@@ -4546,6 +4813,38 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
      it): northstar-ad-wide.jpg at dusk, northstar-hired-wide.jpg at golden
      hour. prologueOfficeArt() picks by the player's own wall clock — see its
      note for what that costs. -->
+<!-- Phone offer bar (v0.124.7) — see the #offer-bar CSS note. -->
+<div id="offer-bar" role="region" aria-label="Incoming offer" aria-live="polite">
+  <div class="ob-top"><span class="pn" id="ob-pn"></span><b id="ob-from"></b><span class="sub" id="ob-to"></span><span class="ob-net" id="ob-net"></span></div>
+  <div class="ob-rt" id="ob-rt"></div>
+  <div class="ob-act"><button class="acc" id="ob-acc">Accept</button><button class="dec" id="ob-dec">Decline</button><span class="ob-cd" id="ob-cd"></span></div>
+</div>
+<!-- Phone shell (v0.125.0) — see the PHONE SHELL CSS note and psOpen(). -->
+<div id="ps-top" role="region" aria-label="Game status">
+  <button type="button" id="ps-city" aria-label="Game menu: city, garage, saves, settings"><span id="ps-sub"></span><b id="ps-cash"></b></button>
+  <button type="button" id="ps-clock">Clock on</button>
+  <button type="button" id="ps-speed" aria-label="Game speed">8&times;</button>
+  <button type="button" id="ps-pause" aria-label="Pause" aria-pressed="false"><svg class="ms"><use href="#i-pause"/></svg></button>
+</div>
+<button type="button" id="ps-now" hidden><b>Now</b><span id="ps-now-text"></span></button>
+<nav id="ps-tabs" aria-label="Game sections">
+  <button type="button" data-ps="map" aria-pressed="true"><svg class="ms"><use href="#i-nav"/></svg>Map</button>
+  <button type="button" data-ps="panel-fleet" aria-pressed="false"><svg class="ms"><use href="#i-car"/></svg>Fleet</button>
+  <button type="button" data-ps="panel-rapid" aria-pressed="false"><svg class="ms"><use href="#i-bolt"/></svg>Energy</button>
+  <button type="button" data-ps="panel-books" aria-pressed="false"><svg class="ms"><use href="#i-receipt"/></svg>Books</button>
+  <button type="button" data-ps="panel-comms" aria-pressed="false"><svg class="ms"><use href="#i-call"/></svg>Paolo</button>
+  <button type="button" data-ps="more" aria-pressed="false"><svg class="ms"><use href="#i-menu"/></svg>More</button>
+</nav>
+<div id="ps-more" role="group" aria-label="More sections">
+  <button type="button" data-ps="panel-platforms"><svg class="ms"><use href="#i-agent"/></svg>Platforms</button>
+  <button type="button" data-ps="panel-offers"><svg class="ms"><use href="#i-list"/></svg>All offers</button>
+  <button type="button" data-ps="t-side"><svg class="ms"><use href="#i-car"/></svg>Selected car</button>
+  <button type="button" data-ps="t-ctl"><svg class="ms"><use href="#i-tune"/></svg>Fare &amp; policy</button>
+  <button type="button" data-ps="panel-incidents"><svg class="ms"><use href="#i-warning"/></svg>Incidents</button>
+  <button type="button" data-ps="panel-application"><svg class="ms"><use href="#i-briefcase"/></svg>Application</button>
+  <button type="button" data-ps="trophy"><svg class="ms"><use href="#i-trophy"/></svg>Trophies</button>
+  <button type="button" data-ps="topbar"><svg class="ms"><use href="#i-gear"/></svg>Game menu</button>
+</div>
 <div id="prologue" hidden>
   <div class="pro-scrim" aria-hidden="true"></div>
   <div class="pro-stage">
@@ -4672,7 +4971,10 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
            cosmetic-name step any more. -->
       <div class="intro-acct" id="intro-acct"></div>
       <div class="intro-btns">
-        <button id="intro-skip">Play on this device only</button>
+        <!-- improve01236 #12: was "Play on this device only" — the same words
+             as the mode tab 40px above it once cloud.js reveals this button
+             as that mode's action. Now the action, not the mode. -->
+        <button id="intro-skip">Take the job</button>
         <!-- Same string as .brand's #ver and the splash's #splash-ver — this
              is the one screen between those two that had no version at all
              (Pavel, 2026-08-01, screenshot: LOADING pill shows it, this
@@ -4864,6 +5166,9 @@ const pct=function(v){return Math.round(v)+'%'};
 
 /* ---------------- configuration ---------------- */
 const CFG={
+  /* Ambient robotaxis per city — other operators' cars drawn on the map as
+     scenery (greyed, non-interactive, never in S.cars). 0 disables a city. */
+  ambientPerCity:{austin:10,dallas:16,miami:16,tampa:14,orlando:12,sf:22},
   dayStart:6*3600, dayEnd:24*3600,   /* the DEMAND window, not the session */
   /* 1x is the wall clock: a 5.5 km trip takes 11 real minutes and you sit
      through it, and 28->85% charging costs you 23 real minutes of your own
@@ -4876,7 +5181,7 @@ const CFG={
      refactored away by someone who does not know that. At 1x a tick is a
      tick — this only bites at 20x, where it matters most. */
   maxSubstep:15,
-  speeds:[0,1,4,20],
+  speeds:[0,1,4,8,20],
   /* THE SPEED A SHIFT STARTS AND RESUMES AT. Was 1 — real time, which made
      the point at the cost of the first ten minutes being mostly waiting for
      the point to arrive. 4x keeps every number identical (speed multiplies
@@ -4885,7 +5190,10 @@ const CFG={
      ride-queue work was already pulling the game toward.
      1x is still there, still the honest one, and choosing it now gets
      Paolo's blessing rather than silence — see paoloRealTime(). */
-  defaultSpeed:4,
+  /* 0.124.8 (Pavel, 2026-12-13): 8x added and made the default. Players said
+     the wait between offers at 4x was too long; 8x halves it (19:00 Austin,
+     both apps: ~22 s -> ~11 s). 4x stays as a choice. */
+  defaultSpeed:8,
   battery:75, kwhPerKm:0.19, heatPenalty:1.13,
   carPrice:30000, fare:{base:7.24,perKm:1.37,perMin:0.4},
   /* Your car is owned outright, so this decomposes. $82 is the
@@ -4963,6 +5271,9 @@ const CFG={
   /* $0 in Act 1 — the player IS the operator. Act 2 buys hours, not ratios. */
   wage:43, chargeKW:150, speedKmh:30, reserveSoc:12,
   chargeAt:28, chargeTo:85, rideExpire:9*60, cancelAt:150,
+  /* Incident alarm repeat (v0.124.11): real seconds between repeats, and how
+     many repeats after the first alarm. Capped so it nags, not drones. */
+  blockBeepSec:4, blockBeepMax:3,
   /* RUNNING A CAR FLAT. Until 0.51.0 nothing at all happened at 0%: drive()
      floors soc with clamp(...,0,100) and no code path ever tested for empty,
      so a dead car kept driving at full speed forever and — because energy is
@@ -4989,6 +5300,13 @@ const CFG={
      the Fleet table's Queue column. */
   queueCap:3,
   offerDecideSec:45,       /* countdown on the offer card, real seconds, at 1x */
+  /* improve01236 #3: the prologue promises "an instant money transfer from
+     me after shift". This is it — once, after the first city's first shift.
+     $100 turns a typical one-ride, fixed-cost-hit first shift (≈ −$85) into
+     a small win, which is the feeling that beat was promising. */
+  paoloFirstShift:100,
+  /* improve01236 #10 — what counts as a real first shift (see shiftFinished()). */
+  realShiftSec:3600, realShiftRides:3,
   /* Pavel's call (2026-07): a flat 45 REAL seconds per decision was correct
      at 1x, but at 20x it became the one thing in the game that didn't speed
      up — everything else (driving, offers arriving, the clock) visibly
@@ -4998,7 +5316,7 @@ const CFG={
      prevent, so this is a deliberate STEP table, not a division — enough
      time to read the fare and click, shrinking as the chosen speed implies
      "I want to move fast," never below a readable floor. */
-  offerDecideBySpeed:{1:45,4:10,20:4},
+  offerDecideBySpeed:{1:45,4:10,8:7,20:4},
   /* A decline in the first few real seconds of an offer reads as "hadn't
      even looked yet", not "chose not to take it" — see declineOffer(). Kept
      well under the 4s floor in offerDecideBySpeed so it never swallows a
@@ -5520,6 +5838,7 @@ function loadCityTables(){
      gets the map moved and its overlays rebuilt without having to remember. */
   buildCityLayers();
   centerCity();
+  ambientReset();
   /* A new city's zones/chargers are only just live above, so fit to them now
      rather than leaving the player on centerCity()'s fixed z12 until the 30s
      timer notices. Only while following — someone who has taken the wheel
@@ -6587,6 +6906,7 @@ const S={
      free. nextTask() already advises on a low car ('charge'), so the game
      teaches the manual version without the automation. */
   autoCharge:false, soundOn:true,
+  ambientOn:true,      /* settings: draw other operators' robotaxis */
   /* 'imperial' | 'metric'. Display only — see UNITS. */
   units:null,          /* null until defaultUnits() runs at boot */
   /* 'standard' | 'satellite'. Which Leaflet tile provider is on screen —
@@ -6972,6 +7292,16 @@ function declineOffer(id,silent){
   if(!o) return;
   S.offers=S.offers.filter(function(x){return x!==o});
   const p=platform(o.plat);
+  /* An offer no car in the fleet could have taken (pickCar() finds nobody:
+     every car busy with a full queue, charging, or too flat) is not a choice
+     the player made, so it must not count against acceptRate either — real
+     platforms only score a driver on offers they could have served. Before
+     0.124.3 these counted, and a 2-car opening fleet sank to a 40-50% accept
+     rate (volumeMult 0.4-0.75) from "no car free" timeouts alone, even when
+     the player accepted everything it could serve. Same walk-back as the
+     grace window below, and checked first so the two never both apply. */
+  const noCar=!pickCar(o);
+  if(noCar) p.offered=Math.max(0,p.offered-1);
   if(!silent){
     /* Grace window: bailing within the first few real seconds of seeing an
        offer shouldn't cost anything with the platform — it reads as "didn't
@@ -6980,7 +7310,7 @@ function declineOffer(id,silent){
        only way to keep a snap decline out of acceptRate's denominator is to
        walk that increment back here. A slower, considered decline still
        counts against it exactly as before. */
-    if(o.leftInit-o.left<=CFG.declineGraceSec) p.offered=Math.max(0,p.offered-1);
+    if(!noCar&&o.leftInit-o.left<=CFG.declineGraceSec) p.offered=Math.max(0,p.offered-1);
     log(p.n,'declined '+o.from,0);
     /* First time the PLAYER actually presses Decline (not an offer timing
        out unattended — see rayFirstDecline() for why that distinction
@@ -7447,7 +7777,9 @@ function beep(freq,dur,type,gain){
 function sndOffer(){ beep(880,0.09,'sine',0.06); setTimeout(function(){beep(1180,0.1,'sine',0.05)},70) }
 function sndIdle(){ beep(520,0.08,'triangle',0.05) }
 function sndCharged(){ beep(660,0.07,'triangle',0.05); setTimeout(function(){beep(880,0.09,'triangle',0.05)},80) }
-function sndBlocked(){ beep(220,0.15,'square',0.06) }
+/* Two low pulses (was one, v0.124.11): the only cue that asks the player to
+   act within seconds. stepCar() repeats it while the car stays blocked. */
+function sndBlocked(){ beep(220,0.14,'square',0.07); setTimeout(function(){beep(220,0.18,'square',0.07)},190) }
 function sndClick(){ beep(1400,0.03,'square',0.03) }
 /* The "ka-ching" — a quick three-note rising sine arpeggio, brighter and
    busier than every other cue here on purpose: this is the one moment the
@@ -7577,7 +7909,16 @@ function stepCar(c,dt,realDt){
        seconds at every speed. At dt (sim-seconds) this window was CFG.speed
        times shorter than it looked — ~4-5 real seconds at 20x instead of
        90+ — which is what made the incident feel unclickable. */
+    const wasBlocked=c.blocked;
     c.blocked+=realDt;
+    /* Repeat the alarm every CFG.blockBeepSec REAL seconds, at most
+       CFG.blockBeepMax times, so an incident scrolled off-screen is still
+       heard. Derived from c.blocked itself — no new field in the save. Silent
+       once the player has taken control of this car. */
+    if(!(DODGE&&DODGE.car===c)){
+      const nBeep=Math.floor(c.blocked/CFG.blockBeepSec);
+      if(nBeep>Math.floor(wasBlocked/CFG.blockBeepSec)&&nBeep<=CFG.blockBeepMax) sndBlocked();
+    }
     if(c.blocked>=c.needs){
       c.state=c.ride?(c.reached?'onTrip':'dispatched'):'idle';
       log(c.id,'cleared after '+Math.round(c.blocked)+'s',0);
@@ -7766,6 +8107,13 @@ function stepOnce(dt,realDt){
   const l=loadRatio();
   S.ops.forEach(function(o){ o.fatigue=clamp(o.fatigue+dt/3600*0.07*(0.5+l),0,1) });
   if(S.cash<0) bankrupt();
+  /* improve01236 #9 — the wind-down set by signOffAndFinish(). */
+  if(S.windDown&&S.onClock&&!S.rides.length&&
+     !S.cars.some(function(c){return c.ride||(c.queue&&c.queue.length)})){
+    /* Deferred out of the substep loop: clockOff() runs the midnight
+       fast-forward (a nested step()), which must not happen inside this one. */
+    S.windDown=false; setTimeout(function(){ if(S.onClock) clockOff() },0);
+  }
   /* improvements.md P1-11: also skipped per-substep during a fast-forward
      jump, same reasoning as rayAdvise() above — checkUnlocks() calls
      render() the instant a stage unlocks, which is exactly a mid-jump
@@ -7868,6 +8216,8 @@ function checkUnlocks(){
     if(!unlocked(s.id)&&s.need()){ S.unlocked.push(s.id); gained=s.id }
   });
   if(gained){
+    /* improve01236 #15: bank it on the player, not the run — see newFleet(). */
+    (PROG.stagesSeen||(PROG.stagesSeen={}))[gained]=true;
     log('Console',gained+' unlocked',0);
     render();
   }
@@ -7979,15 +8329,18 @@ const RAY=[
   {n:4, spot:'panel-offers',
    t:"Three numbers on every offer. What's on the meter, what you actually get paid, "+
      "and how far you drive empty to reach them.<br><br>Watch the third one."+
-     "<br><br>You've got forty-five seconds to decide — that's not them being "+
+     "<br><br>You've got {DECIDE} seconds to decide — that's not them being "+
      "generous, that's them stopping you doing the arithmetic. Do it anyway."},
   /* Pavel, 2026-08-01: "Consider rephrasing. I never get the joke." — the
      spoken-number phrasing ("Ten eighty", "eight ten") read as wordplay that
      wasn't landing; there was no actual joke to get, just an example fare
      split, so it's rewritten in plain digits instead of trying to sound
      clever. */
+  /* improve01236 #5: real numbers from the ride that just paid, not an
+     example — the beat fires the instant d.done>0, pointing at Books that
+     show exactly {GROSS}/{NET}, so anything else contradicts the panel. */
   {n:6, spot:'panel-books',
-   t:"$10.80 on the meter, $8.10 in your pocket. That gap is the "+
+   t:"{GROSS} on the meter, {NET} in your pocket. That gap is the "+
      "platform's cut — it never shrinks."},
   {n:7, spot:'map',
    t:"Watch that. Six minutes, nobody paying, and you'll do it a dozen times today."+
@@ -8225,6 +8578,9 @@ function guideCheck(){
   if(S.ray.dayIdx>=DAY1_ORDER.length){ S.ray.guided=false; S.ray.day1Done=true; return }
   const n=DAY1_ORDER[S.ray.dayIdx];
   if(raySeen(n)){ S.ray.dayIdx++; return }        /* defensive: never get stuck */
+  /* improve01236 P0-2: beat 3 teaches "connect a platform". If the player
+     already did, the lesson is stale — step over it rather than deliver it. */
+  if(n===3&&livePlatforms().length>0){ S.ray.dayIdx++; return }
   /* n===4, not n===5 (2026-08-01): rayReady(4) now requires a real offer to
      exist, not just a connected platform — see its own comment — so the
      force has to happen at beat 4's slot in the script, one step earlier
@@ -8745,7 +9101,19 @@ function exitGame(){
     }
   );
 }
+/* improve01236 #25: the nine dock icons announced as "button" — their
+   <label> child is not an accessible name — and a handful of icon-only
+   controls carried a title but no aria-label. One pass at boot; markup
+   that already names itself is left alone. */
+document.querySelectorAll('.t-app').forEach(function(b){
+  if(b.getAttribute('aria-label')) return;
+  const l=b.querySelector('.lb-long')||b.querySelector('label'); if(l&&l.textContent.trim()) b.setAttribute('aria-label',l.textContent.trim());
+});
+document.querySelectorAll('button[title]:not([aria-label])').forEach(function(b){
+  if(!b.textContent.trim()&&b.title.trim()) b.setAttribute('aria-label',b.title.trim());
+});
 if($('exit-btn')) $('exit-btn').addEventListener('click',function(){ exitGame() });
+if($('exit-btn-menu')) $('exit-btn-menu').addEventListener('click',function(){ exitGame() });
 
 /* ---- THE THREAD RECORDER (Pavel's ask, 2026-07-31) ------------------------
    Paolo's card has always been write-once-then-gone: #ray-text is
@@ -8791,7 +9159,7 @@ function rayRecord(){
      same message twice. */
   const last=PROG.thread[PROG.thread.length-1];
   if(last&&rayMsgLive&&last.id===rayMsgLive) PROG.thread[PROG.thread.length-1]=rec;
-  else { PROG.thread.push(rec); rayMsgLive=rec.id }
+  else { PROG.thread.push(rec); rayMsgLive=rec.id; sndMsg() }  /* a NEW message pings; an update to a live card does not */
   while(PROG.thread.length>THREAD_MAX) PROG.thread.shift();
   progSave();
   renderThread();
@@ -8838,7 +9206,7 @@ function paoloSay(text,tag){
      NOT flashNav(): the Comms nav button has no id (it is addressed by
      data-panel), so flashNav would silently find nothing — the exact class of
      dead-affordance bug the control-strip audit was about. */
-  flashSection('panel-comms');
+  if(psOn()) psBadge('panel-comms'); else flashSection('panel-comms');
   return true;
 }
 
@@ -9278,10 +9646,10 @@ function rayGarageWelcome(){
    beat 1's says who he is, the finale's says he is *there*. */
 const CITY_PAOLO_PHOTO={
   austin:{src:'paolo-austin.jpg', cap:'Paolo Cortez. Forty-one years, and not one of them in this seat.'},
-  dallas:{src:'paolo-dallas.jpg', cap:'Dallas. Same badge, same car, different skyline.'},
-  miami:{src:'paolo-miami.jpg', cap:'Miami. Ocean Drive, if the shift ever gets that far south.'},
-  orlando:{src:'paolo-orlando.jpg', cap:'Orlando. Lake Eola on a good afternoon.'},
-  tampa:{src:'paolo-tampa.jpg', cap:'Tampa. Ybor City is a few blocks that way.'},
+  dallas:{src:'paolo-dallas.jpg', cap:'Same badge, same car, different skyline.'},
+  miami:{src:'paolo-miami.jpg', cap:'Ocean Drive, if the shift ever gets that far south.'},
+  orlando:{src:'paolo-orlando.jpg', cap:'Lake Eola on a good afternoon.'},
+  tampa:{src:'paolo-tampa.jpg', cap:'Ybor City is a few blocks that way.'},
   sf:{src:'paolo-sf.jpg', cap:'He drove out. That is him, outside, waiting.'}
 };
 function cityArrivalArt(cityId){
@@ -9296,8 +9664,10 @@ function cityArrivalArt(cityId){
    name and the competency deal can never drift between the two screens. */
 function cityArrivalHtml(cityId){
   const held=appMetList().length, total=REQS.length;
-  return '<b>'+escapeHtml(CITIES[cityId].name)+'.</b> '+held+' of '+total+
-    ' on the application now.<br><br>'+garageWelcomeHtml(cityId);
+  /* improve01236 #14: no city name here — garageWelcomeHtml() opens with it
+     (and the photo caption used to as well), so the card read "Dallas.
+     Dallas. Dallas." three paragraphs running. */
+  return held+' of '+total+' on the application now.<br><br>'+garageWelcomeHtml(cityId);
 }
 function showCityArrival(cityId,next){
   const el=$('prologue'), thread=$('pro-thread'), btn=$('pro-next'),
@@ -9705,7 +10075,14 @@ function rayFill(t){
       ? ("You're "+escapeHtml(sayName(playerName()))+", I'm told.") : '')
     .replace('{NAME}',escapeHtml(sayName(playerName())))
     .replace(/\{FLOOR\}/g,money(floorCost()))
-    .replace(/\{CASH\}/g,money(S.cash));
+    .replace(/\{CASH\}/g,money(S.cash))
+    /* improve01236 #4/#5: the offer countdown at the CURRENT speed (a shift
+       starts at 4x = 10 s, not the 45 the old text hard-coded), and the
+       real first-ride split for beat 6 — gross and gross-less-commission,
+       the same two numbers Books shows. */
+    .replace(/\{DECIDE\}/g,String(offerDecideSecFor((RAY_PAUSED?RAY_PREV_SPEED:S.speed)||CFG.defaultSpeed)))
+    .replace(/\{GROSS\}/g,money2((S.d&&S.d.gross)||0))
+    .replace(/\{NET\}/g,money2(((S.d&&S.d.gross)||0)-((S.d&&S.d.commission)||0)));
 }
 function rayShow(n){
   const b=RAY.filter(function(x){return x.n===n})[0];
@@ -9754,6 +10131,7 @@ let liftEls=[];
 function raySpot(id){ raySpotEl(id?$(id):null) }
 function raySpotEl(el){
   raySpotClear();
+  if(el&&psOn()) el=psReveal(el);   /* phone shell: bring the target on screen first */
   /* Tablet layout (2026-07-30): a beat can spotlight a panel that starts
      collapsed to its header at this width (see the .p-open CSS) — Platforms,
      for instance, is exactly what beat 3 needs the player to SEE, not just a
@@ -9773,7 +10151,9 @@ function raySpotEl(el){
      fires while the modal is closed, the target isn't rendered — offsetParent
      is null for anything inside a display:none ancestor — and spotlighting
      it just dims the whole screen around nothing. */
-  if(!el||!el.offsetParent){ rayPosition(null); return }
+  /* position:fixed boxes (every phone-shell sheet) have a null offsetParent
+     while perfectly visible — ask for a rendered box there instead. */
+  if(!el||!(el.offsetParent||(psOn()&&el.getClientRects().length))){ rayPosition(null); return }
   /* Beat 2 spotlights #tb-cash-box (the whole Cash box, not just the value)
      in the topbar, but it can fire while the garage modal is still open (its
      own trigger is just "beat 1 seen" — see rayReady — so the advice lands
@@ -9851,6 +10231,12 @@ function rayPosition(el){
   ray.style.left=left+'px';
   ray.style.top=top+'px';
 }
+/* Visible viewport height for #prologue — see its CSS note. */
+function syncVisH(){
+  document.documentElement.style.setProperty('--vis-h',window.innerHeight+'px');
+}
+syncVisH();
+window.addEventListener('resize',syncVisH);
 window.addEventListener('resize',function(){
   if(spotEl) rayPosition(spotEl);
   else if(S.ray.cur==='coffee') rayAtCoffee();
@@ -9901,6 +10287,10 @@ function raySkip(){
   rayRecordEnd();
   rayResume();
   $('ray').hidden=true; raySpotClear();
+  /* 0.124.9: beat 3 is what opens Platforms on narrow layouts. Skip the
+     tutorial and it stayed collapsed far down the page, with no offers
+     possible until the player found it. */
+  if(!livePlatforms().length){ const pp=$('panel-platforms'); if(pp) pp.classList.add('p-open') }
   render();
 }
 
@@ -9944,8 +10334,20 @@ function clockOn(){
     toast('Could not start the shift — '+err.message+'. Try again.',true);
   }
 }
+/* improve01236 #9: disconnect every platform and let the shift wind down
+   on its own — stepOnce() clocks off the moment no car holds a ride or a
+   queue. Idempotent; clockOff() clears the flag either way. */
+function signOffAndFinish(){
+  if(!S.onClock) return;
+  PLATFORMS.forEach(function(p){ if(p.on){ p.on=false; log(p.n,'disconnected',0) } });
+  S.offers=[];
+  S.windDown=true;
+  toast('Signed off. Clocking off when the last ride ends.');
+  render();
+}
 function clockOff(quiet){
   if(!S.onClock) return;
+  S.windDown=false;
   S.onClock=false;
   /* Offers do not survive a shift; the feeds go quiet when you do. */
   S.offers=[];
@@ -10005,10 +10407,13 @@ function rayClockOffWarn(){
     : names+' can still hand you a ride any second you\'re connected. Clock '+
       'off with '+(live.length>1?'them':'it')+' live and whatever lands in '+
       'the meantime gets thrown away with it.';
+  /* improve01236 #9: the card used to describe a three-step manual routine
+     (disconnect, wait for the queue, clock off) and offer only "Got it" or
+     the loss. The green button now IS that routine — signOffAndFinish(). */
   $('ray-text').innerHTML='<b>Sign off the apps first.</b><br><br>'+body+
-    ' Disconnect '+(live.length>1?'them':'it')+' in Platforms, let the queue '+
-    'clear, then clock off with nothing left on the table.';
-  rayFoot('Got it','Clock off anyway');
+    ' I can sign '+(live.length>1?'them':'it')+' off now, let the queue '+
+    'clear, and clock you off with nothing left on the table.';
+  rayFoot('Sign off & finish rides','Clock off anyway');
   $('ray').hidden=false;
   S.ray.cur='clockoff';
   raySpot('panel-platforms');
@@ -10255,8 +10660,11 @@ function rpRadarBlock(aside){
       '<div class="rp-radar">'+
         rpHexRadar(rpRadarVals(cur,peak),best?rpRadarVals(best,peak):null)+
       '</div>'+
+      /* improve01236 #22: no rpAxisLegend() here — the SVG already prints
+         each axis name in its own colour at the vertex, so the six-swatch
+         key beside it said the same six words twice. (admin/Cars still uses
+         the shared legend, where one key serves a whole grid of charts.) */
       '<div class="rp-side">'+
-        rpAxisLegend()+
         (aside||'')+
         '<div class="rp-ghost">'+(best
           ?'<i></i> best shift here so far &middot; '+money2(best.net)
@@ -10295,6 +10703,16 @@ function rayForceClose(){
 function shiftReport(){
   rayForceClose();
   const d=S.d, net=d.gross-d.cost;
+  /* improve01236 #3: the prologue's promised transfer. First city, first
+     shift, once per player (PROG.paoloGift) — credited here so the report
+     the player is about to read already shows it landing. */
+  let gift=0;
+  if(S.shiftNo===1&&S.city===cityList()[0]&&!PROG.paoloGift){
+    gift=CFG.paoloFirstShift; PROG.paoloGift=true;
+    S.cash+=gift; PROG.companyCash=S.cash;
+    log('Paolo','transfer received — '+money2(gift)+', first shift, as promised',0);
+    progSave();
+  }
   const workedH=S.workedSec/3600;
   /* billedSec now runs continuously from clock-on through the fast-forward
      to the next shift, so this is the real elapsed time the car sat
@@ -10357,6 +10775,7 @@ function shiftReport(){
     row('Total cost',money2(d.cost))+
     '<div class="rp-sep"></div>'+
     row('<b>Net this shift</b>','<b class="'+(net<0?'neg':'pos')+'">'+money2(net)+'</b>')+
+    (gift?row('Transfer from Paolo — first shift','<b class="pos">+'+money2(gift)+'</b>'):'')+
     row('Cash on hand',money(S.cash))+
     /* The line the whole act is built to deliver. Shortened from "the car owes
        X a day whether you work or not" — that sentence wrapped onto a second
@@ -10449,6 +10868,7 @@ $('ray-go').addEventListener('click',function(){
     if(fn) fn();
     return;
   }
+  if(S.ray.cur==='clockoff'){ rayDismiss(); signOffAndFinish(); return; }
   if(S.ray.cur==='dodge'){
     const id=dodgePending; dodgePending=null;
     /* Open the run BEFORE dismissing. rayDismiss() finishes with rayCheck(),
@@ -10580,6 +11000,19 @@ $('mapstyle').addEventListener('click',function(){
   autosaveSoon('mapstyle');
 });
 paintMapStyle();
+function paintAmbient(){
+  const on=S.ambientOn!==false, b=$('ambient');
+  b.setAttribute('aria-pressed',on?'true':'false');
+  b.setAttribute('aria-label','Other robotaxis: '+(on?'on':'off')+'. Click to '+(on?'hide':'show')+'.');
+  b.setAttribute('title','Other robotaxis: '+(on?'on':'off'));
+  $('ambient-tag').textContent=on?'On':'Off';
+}
+$('ambient').addEventListener('click',function(){
+  S.ambientOn=S.ambientOn===false;
+  paintAmbient(); ambientReset();
+  autosaveSoon('ambient');
+});
+paintAmbient();
 
 /* ---- the settings popover ----
    Pavel's ask (2026-07-30): theme, sound and units were three topbar buttons;
@@ -10854,7 +11287,7 @@ const ROADS_BY_CITY={
     'CH:Research Blvd|Downtown core':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3881,-97.7384,30.3872,-97.7383,30.3872,-97.7377,30.3864,-97.7358,30.3835,-97.7363,30.3766,-97.7394,30.3679,-97.7428,30.3635,-97.7438,30.3614,-97.7448,30.3557,-97.7467,30.352,-97.7491,30.3486,-97.75,30.3383,-97.755,30.336,-97.7557,30.3199,-97.7561,30.3105,-97.7573,30.3042,-97.7586,30.2991,-97.7583,30.2963,-97.7589,30.2933,-97.7597,30.2897,-97.7614,30.2846,-97.7651,30.2822,-97.7663,30.2795,-97.7684,30.2783,-97.7689,30.2769,-97.7686,30.2763,-97.768,30.2754,-97.7656,30.2738,-97.7635,30.2697,-97.7532,30.2694,-97.7512,30.2668,-97.7418,30.2677,-97.7415,30.2679,-97.7421,30.2685,-97.7419],
     'CH:Research Blvd|East Austin':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3886,-97.7388,30.3896,-97.7393,30.3908,-97.7394,30.3904,-97.7426,30.3893,-97.7458,30.3877,-97.7446,30.3858,-97.7436,30.3824,-97.7425,30.3811,-97.7412,30.3801,-97.7392,30.3772,-97.7345,30.3741,-97.7287,30.3704,-97.7207,30.3697,-97.7199,30.3675,-97.7186,30.3647,-97.7181,30.3485,-97.7132,30.3469,-97.7116,30.3456,-97.7083,30.3438,-97.7052,30.3416,-97.7029,30.339,-97.7011,30.3382,-97.7011,30.336,-97.7022,30.3327,-97.7044,30.3296,-97.7056,30.326,-97.7064,30.3161,-97.7077,30.3143,-97.7081,30.3117,-97.7092,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2669,-97.7347,30.2636,-97.7251,30.265,-97.7245,30.2651,-97.7249],
     'CH:Research Blvd|Lazarus Brewing':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3886,-97.7388,30.3896,-97.7393,30.3908,-97.7394,30.3904,-97.7426,30.3893,-97.7458,30.3877,-97.7446,30.3858,-97.7436,30.3824,-97.7425,30.3811,-97.7412,30.3801,-97.7392,30.3772,-97.7345,30.3741,-97.7287,30.3704,-97.7207,30.3697,-97.7199,30.3675,-97.7186,30.3647,-97.7181,30.3485,-97.7132,30.3469,-97.7116,30.3456,-97.7083,30.3438,-97.7052,30.3416,-97.7029,30.339,-97.7011,30.3382,-97.7011,30.336,-97.7022,30.3327,-97.7044,30.3296,-97.7056,30.326,-97.7064,30.3161,-97.7077,30.3143,-97.7081,30.3117,-97.7092,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2669,-97.7347,30.2626,-97.7221,30.2616,-97.7225,30.2613,-97.7214,30.2618,-97.7212,30.2619,-97.7217,30.2617,-97.7218],
-    'CH:Research Blvd|Rainey St':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3886,-97.7388,30.3896,-97.7393,30.3908,-97.7394,30.3904,-97.7426,30.3893,-97.7458,30.3877,-97.7446,30.3858,-97.7436,30.3824,-97.7425,30.3811,-97.7412,30.3801,-97.7392,30.3772,-97.7345,30.3741,-97.7287,30.3704,-97.7207,30.3697,-97.7199,30.3675,-97.7186,30.3647,-97.7181,30.3485,-97.7132,30.3469,-97.7116,30.3456,-97.7083,30.3438,-97.7052,30.3416,-97.7029,30.339,-97.7011,30.3382,-97.7011,30.336,-97.7022,30.3327,-97.7044,30.3296,-97.7056,30.326,-97.7064,30.3161,-97.7077,30.3143,-97.7081,30.3117,-97.7092,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2733,-97.7319,30.2592,-97.7372,30.2561,-97.7371,30.2464,-97.7351,30.2448,-97.7353,30.2437,-97.7357,30.2414,-97.7373,30.2384,-97.7388,30.2341,-97.7415,30.2338,-97.7406,30.234,-97.7403,30.2393,-97.7378,30.2434,-97.7354,30.2448,-97.7349,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
+    'CH:Research Blvd|Rainey St':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3886,-97.7388,30.3896,-97.7393,30.3908,-97.7394,30.3904,-97.7426,30.3893,-97.7458,30.3877,-97.7446,30.3858,-97.7436,30.3824,-97.7425,30.3811,-97.7412,30.3801,-97.7392,30.3772,-97.7345,30.3741,-97.7287,30.3704,-97.7207,30.3697,-97.7199,30.3675,-97.7186,30.3647,-97.7181,30.3485,-97.7132,30.3469,-97.7116,30.3456,-97.7083,30.3438,-97.7052,30.3416,-97.7029,30.339,-97.7011,30.3382,-97.7011,30.336,-97.7022,30.3327,-97.7044,30.3296,-97.7056,30.326,-97.7064,30.3161,-97.7077,30.3143,-97.7081,30.3117,-97.7092,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2733,-97.7319,30.2592,-97.7372,30.2561,-97.7371,30.2565,-97.737,30.2585,-97.737],
     'CH:Research Blvd|South Congress':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3881,-97.7384,30.3872,-97.7383,30.3872,-97.7377,30.3864,-97.7358,30.3835,-97.7363,30.3766,-97.7394,30.3679,-97.7428,30.3635,-97.7438,30.3614,-97.7448,30.3557,-97.7467,30.352,-97.7491,30.3486,-97.75,30.3383,-97.755,30.336,-97.7557,30.3199,-97.7561,30.3105,-97.7573,30.3042,-97.7586,30.2991,-97.7583,30.2963,-97.7589,30.2933,-97.7597,30.2897,-97.7614,30.2846,-97.7651,30.2822,-97.7663,30.2795,-97.7684,30.2783,-97.7689,30.2772,-97.7689,30.2765,-97.7686,30.2741,-97.7661,30.2701,-97.7626,30.2694,-97.7617,30.2679,-97.7582,30.2669,-97.7572,30.2665,-97.7564,30.2663,-97.7544,30.2643,-97.7482,30.2644,-97.748,30.2636,-97.7477,30.2597,-97.7493,30.2571,-97.7469,30.25,-97.7495,30.2501,-97.7499],
     'CH:Research Blvd|UT campus':[30.39,-97.7398,30.3896,-97.7397,30.3896,-97.7394,30.3881,-97.7384,30.3872,-97.7383,30.3872,-97.7377,30.3864,-97.7358,30.3835,-97.7363,30.3766,-97.7394,30.3679,-97.7428,30.3635,-97.7438,30.3614,-97.7448,30.3557,-97.7467,30.352,-97.7491,30.3486,-97.75,30.3383,-97.7551,30.3369,-97.7556,30.3333,-97.7559,30.3198,-97.7562,30.3107,-97.7573,30.304,-97.7587,30.2982,-97.7585,30.292,-97.7603,30.2915,-97.7609,30.2918,-97.7614,30.2924,-97.7612,30.2924,-97.7605,30.2919,-97.7593,30.2908,-97.7572,30.2894,-97.7562,30.289,-97.7555,30.289,-97.7544,30.2885,-97.7528,30.2875,-97.7394,30.2866,-97.7393,30.2866,-97.7385,30.286,-97.738],
     'CH:S IH-35|Downtown core':[30.1652,-97.7925,30.1654,-97.7923,30.1652,-97.7913,30.1671,-97.791,30.1669,-97.7851,30.169,-97.7843,30.171,-97.7831,30.1828,-97.7752,30.1884,-97.7719,30.2077,-97.7565,30.2178,-97.7503,30.2442,-97.735,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737,30.2622,-97.7359,30.264,-97.7352,30.2657,-97.7342,30.2677,-97.7416,30.2679,-97.7421,30.2685,-97.7419],
@@ -10878,19 +11311,19 @@ const ROADS_BY_CITY={
     'CH:The Linc|Downtown core':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2763,-97.731,30.2711,-97.7327,30.268,-97.7343,30.2659,-97.735,30.2677,-97.7416,30.2679,-97.7421,30.2685,-97.7419],
     'CH:The Linc|East Austin':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2669,-97.7347,30.2636,-97.7251,30.265,-97.7245,30.2651,-97.7249],
     'CH:The Linc|Lazarus Brewing':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2669,-97.7347,30.2626,-97.7221,30.2616,-97.7225,30.2613,-97.7214,30.2618,-97.7212,30.2619,-97.7217,30.2617,-97.7218],
-    'CH:The Linc|Rainey St':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2628,-97.7358,30.2617,-97.7364,30.2597,-97.7371,30.2576,-97.7373,30.2464,-97.7351,30.2448,-97.7353,30.2437,-97.7357,30.2414,-97.7373,30.2384,-97.7388,30.2341,-97.7415,30.2338,-97.7406,30.234,-97.7403,30.2393,-97.7378,30.2434,-97.7354,30.2448,-97.7349,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
+    'CH:The Linc|Rainey St':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2711,-97.7327,30.2628,-97.7358,30.2617,-97.7364,30.2597,-97.7371,30.2576,-97.7373,30.2464,-97.7351,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
     'CH:The Linc|South Congress':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2803,-97.7291,30.2758,-97.7312,30.2733,-97.7319,30.2628,-97.7358,30.2612,-97.7369,30.2634,-97.7446,30.2515,-97.7489,30.25,-97.7495,30.2501,-97.7499],
     'CH:The Linc|UT campus':[30.3251,-97.7079,30.324,-97.7085,30.3236,-97.7077,30.324,-97.7075,30.3239,-97.7073,30.3182,-97.7077,30.3147,-97.7082,30.3118,-97.7093,30.295,-97.7195,30.2916,-97.722,30.287,-97.7249,30.2874,-97.7273,30.2882,-97.7289,30.2891,-97.73,30.2893,-97.7308,30.2892,-97.733,30.2897,-97.7403,30.2876,-97.7405,30.2875,-97.7394,30.2866,-97.7393,30.2866,-97.7385,30.286,-97.738],
     'Downtown core|East Austin':[30.2685,-97.7419,30.2688,-97.7418,30.2687,-97.7412,30.2665,-97.7334,30.2636,-97.7251,30.265,-97.7245,30.2651,-97.7249],
     'Downtown core|Lazarus Brewing':[30.2685,-97.7419,30.2688,-97.7418,30.2687,-97.7412,30.2656,-97.7307,30.2626,-97.7221,30.2616,-97.7225,30.2613,-97.7214,30.2618,-97.7212,30.2619,-97.7217,30.2617,-97.7218],
-    'Downtown core|Rainey St':[30.2685,-97.7419,30.2688,-97.7418,30.2687,-97.7412,30.2668,-97.7347,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.255,-97.7369,30.2464,-97.7351,30.2448,-97.7353,30.2437,-97.7357,30.2414,-97.7373,30.2384,-97.7388,30.2341,-97.7415,30.2338,-97.7406,30.234,-97.7403,30.2393,-97.7378,30.2434,-97.7354,30.2448,-97.7349,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
+    'Downtown core|Rainey St':[30.2685,-97.7419,30.2688,-97.7418,30.2687,-97.7412,30.2668,-97.7347,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.2585,-97.737],
     'Downtown core|South Congress':[30.2685,-97.7419,30.2688,-97.7418,30.2684,-97.7402,30.2682,-97.7401,30.2628,-97.7421,30.2634,-97.7446,30.2515,-97.7489,30.25,-97.7495,30.2501,-97.7499],
     'Downtown core|UT campus':[30.2685,-97.7419,30.2688,-97.7418,30.2686,-97.7411,30.2696,-97.7409,30.2704,-97.744,30.2707,-97.7445,30.2813,-97.7405,30.2817,-97.7419,30.282,-97.7421,30.2877,-97.7416,30.2875,-97.7394,30.2866,-97.7393,30.2866,-97.7385,30.286,-97.738],
     'East Austin|Lazarus Brewing':[30.2651,-97.7249,30.265,-97.7245,30.2636,-97.7251,30.2626,-97.7221,30.2616,-97.7225,30.2613,-97.7214,30.2618,-97.7212,30.2619,-97.7217,30.2617,-97.7218],
-    'East Austin|Rainey St':[30.2651,-97.7249,30.265,-97.7245,30.2636,-97.7251,30.2664,-97.7332,30.2655,-97.7335,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.255,-97.7369,30.2464,-97.7351,30.2448,-97.7353,30.2437,-97.7357,30.2414,-97.7373,30.2384,-97.7388,30.2341,-97.7415,30.2338,-97.7406,30.234,-97.7403,30.2393,-97.7378,30.2434,-97.7354,30.2448,-97.7349,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
+    'East Austin|Rainey St':[30.2651,-97.7249,30.265,-97.7245,30.2636,-97.7251,30.2664,-97.7332,30.2655,-97.7335,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.2585,-97.737],
     'East Austin|South Congress':[30.2651,-97.7249,30.265,-97.7245,30.2636,-97.7251,30.2664,-97.7332,30.2655,-97.7335,30.2655,-97.7338,30.2674,-97.7404,30.2627,-97.7422,30.2634,-97.7446,30.2515,-97.7489,30.25,-97.7495,30.2501,-97.7499],
     'East Austin|UT campus':[30.2651,-97.7249,30.265,-97.7245,30.2636,-97.7251,30.2666,-97.7339,30.2734,-97.7313,30.2761,-97.7305,30.2785,-97.7291,30.2787,-97.7313,30.2817,-97.7419,30.2827,-97.7421,30.2877,-97.7416,30.2875,-97.7394,30.2866,-97.7393,30.2866,-97.7385,30.286,-97.738],
-    'Lazarus Brewing|Rainey St':[30.2617,-97.7218,30.2614,-97.7219,30.2652,-97.7326,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.255,-97.7369,30.2464,-97.7351,30.2448,-97.7353,30.2437,-97.7357,30.2414,-97.7373,30.2384,-97.7388,30.2341,-97.7415,30.2338,-97.7406,30.234,-97.7403,30.2393,-97.7378,30.2434,-97.7354,30.2448,-97.7349,30.2462,-97.7349,30.2565,-97.737,30.2585,-97.737],
+    'Lazarus Brewing|Rainey St':[30.2617,-97.7218,30.2614,-97.7219,30.2652,-97.7326,30.2658,-97.7351,30.2641,-97.7353,30.2597,-97.7371,30.2583,-97.7373,30.2585,-97.737],
     'Lazarus Brewing|South Congress':[30.2617,-97.7218,30.2614,-97.7219,30.2652,-97.7326,30.2674,-97.7404,30.2627,-97.7422,30.2634,-97.7446,30.2515,-97.7489,30.25,-97.7495,30.2501,-97.7499],
     'Lazarus Brewing|UT campus':[30.2617,-97.7218,30.2614,-97.7219,30.2616,-97.7225,30.2626,-97.7221,30.2666,-97.7339,30.2734,-97.7313,30.2761,-97.7305,30.2785,-97.7291,30.2787,-97.7313,30.2817,-97.7419,30.2827,-97.7421,30.2877,-97.7416,30.2875,-97.7394,30.2866,-97.7393,30.2866,-97.7385,30.286,-97.738],
     'Rainey St|South Congress':[30.2585,-97.737,30.264,-97.7352,30.2657,-97.7342,30.2674,-97.7404,30.2627,-97.7422,30.2634,-97.7446,30.2515,-97.7489,30.25,-97.7495,30.2501,-97.7499],
@@ -11292,7 +11725,7 @@ const ROADS_BY_CITY={
     'CH:Winter Park|Lee Vista':[28.6048,-81.366,28.6048,-81.3652,28.5822,-81.3649,28.5806,-81.3644,28.5531,-81.3645,28.5531,-81.3499,28.5534,-81.3376,28.5533,-81.3232,28.5537,-81.3199,28.5544,-81.3169,28.5557,-81.3127,28.5565,-81.3112,28.5564,-81.3109,28.5316,-81.3105,28.4631,-81.3102,28.4631,-81.3075,28.4621,-81.3042,28.4612,-81.3029,28.4598,-81.3016,28.4592,-81.3002,28.459,-81.2972,28.4593,-81.2959,28.4587,-81.2957,28.4572,-81.2958,28.4551,-81.2964,28.4545,-81.2968,28.4537,-81.2963,28.4518,-81.2965,28.4512,-81.2963,28.451,-81.296,28.4501,-81.2895,28.4506,-81.2894],
     'CH:Winter Park|Semoran hotels':[28.6048,-81.366,28.6048,-81.3652,28.5822,-81.3649,28.5806,-81.3644,28.5531,-81.3645,28.5531,-81.3499,28.5534,-81.3376,28.5533,-81.3232,28.5537,-81.3199,28.5544,-81.3169,28.5557,-81.3127,28.5565,-81.3112,28.5564,-81.3109,28.5045,-81.3103,28.4591,-81.3102,28.4551,-81.3101,28.4496,-81.3089,28.4476,-81.3089,28.4463,-81.3092,28.4411,-81.3117,28.4402,-81.3117,28.437,-81.3101,28.4359,-81.3102,28.4333,-81.311,28.4324,-81.3109,28.4321,-81.3101,28.4322,-81.3057,28.4326,-81.3053,28.434,-81.3057,28.4372,-81.3077,28.439,-81.308],
     'CH:Winter Park|Ventura':[28.6048,-81.366,28.6048,-81.3652,28.5822,-81.3649,28.5806,-81.3644,28.5531,-81.3645,28.5531,-81.3499,28.5534,-81.3376,28.5533,-81.3232,28.5537,-81.3199,28.5544,-81.3169,28.5557,-81.3127,28.5565,-81.3112,28.5564,-81.3109,28.5235,-81.3105,28.5158,-81.29,28.5136,-81.2863,28.5126,-81.287,28.5111,-81.2859],
-    'CH:Winter Park|Vista East':[28.6048,-81.366,28.6048,-81.3652,28.5822,-81.3649,28.5806,-81.3644,28.5456,-81.3644,28.5447,-81.365,28.54,-81.3652,28.5388,-81.3643,28.5367,-81.3642,28.5379,-81.3604,28.5381,-81.3589,28.5382,-81.3304,28.5394,-81.3237,28.5398,-81.3201,28.5397,-81.3163,28.5394,-81.3141,28.5396,-81.2899,28.5406,-81.2854,28.5456,-81.2754,28.5463,-81.2735,28.5471,-81.2698,28.5466,-81.2605,28.5457,-81.2577,28.5449,-81.256,28.5434,-81.254,28.5418,-81.2526,28.5395,-81.2515,28.5374,-81.2511,28.5187,-81.2509,28.5167,-81.2506,28.5135,-81.2497,28.503,-81.2448,28.5008,-81.244,28.4979,-81.2435,28.4933,-81.2435,28.4912,-81.2431,28.4709,-81.2379,28.4598,-81.2321,28.4569,-81.231,28.4543,-81.2306,28.4447,-81.2305,28.4344,-81.2293,28.4326,-81.2295,28.43,-81.2307,28.4279,-81.2307,28.4277,-81.2306,28.4278,-81.2261,28.4256,-81.2261,28.4252,-81.2268,28.4254,-81.2275,28.4257,-81.2277,28.4281,-81.2282,28.4444,-81.2302,28.4539,-81.2303,28.4571,-81.2308,28.4592,-81.2315,28.4693,-81.2369,28.472,-81.2379],
+    'CH:Winter Park|Vista East':[28.6048,-81.366,28.6048,-81.3652,28.5822,-81.3649,28.5806,-81.3644,28.5456,-81.3644,28.5447,-81.365,28.54,-81.3652,28.5388,-81.3643,28.5367,-81.3642,28.5379,-81.3604,28.5381,-81.3589,28.5382,-81.3304,28.5394,-81.3237,28.5398,-81.3201,28.5397,-81.3163,28.5394,-81.3141,28.5396,-81.2899,28.5406,-81.2854,28.5456,-81.2754,28.5463,-81.2735,28.5471,-81.2698,28.5466,-81.2605,28.5457,-81.2577,28.5449,-81.256,28.5434,-81.254,28.5418,-81.2526,28.5395,-81.2515,28.5374,-81.2511,28.5187,-81.2509,28.5167,-81.2506,28.5135,-81.2497,28.503,-81.2448,28.5008,-81.244,28.4979,-81.2435,28.4933,-81.2435,28.4912,-81.2431,28.4709,-81.2379,28.4598,-81.2321,28.4569,-81.231,28.4571,-81.2308,28.4592,-81.2315,28.4693,-81.2369,28.472,-81.2379],
     'Conway|Curry Ford East':[28.4892,-81.338,28.4876,-81.3357,28.4891,-81.3334,28.4893,-81.3309,28.4805,-81.3309,28.4804,-81.3307,28.4806,-81.3243,28.4805,-81.3077,28.4807,-81.2911,28.4802,-81.2895,28.4791,-81.288,28.4811,-81.2863,28.4835,-81.2854,28.4971,-81.2853,28.4973,-81.2776,28.4987,-81.2776,28.4987,-81.2762,28.4981,-81.275,28.4987,-81.2748,28.4986,-81.2731,28.4981,-81.2721,28.4982,-81.2692,28.4948,-81.2692,28.495,-81.2684,28.495,-81.2665,28.4958,-81.2662,28.4968,-81.2662,28.4975,-81.2649,28.4987,-81.2651,28.4987,-81.262,28.4998,-81.262,28.4999,-81.2617,28.4996,-81.2611],
     'Conway|Goldenrod':[28.4892,-81.338,28.4897,-81.3384,28.4908,-81.3381,28.4908,-81.3362,28.4925,-81.3342,28.4925,-81.3308,28.5215,-81.3309,28.5375,-81.3312,28.5375,-81.3289,28.5384,-81.327,28.5389,-81.3244,28.539,-81.306,28.5393,-81.306,28.5395,-81.3025,28.5395,-81.2904,28.5401,-81.2857,28.558,-81.2859,28.558,-81.284],
     'Conway|Lake Nona edge':[28.4892,-81.338,28.4876,-81.3357,28.4891,-81.3334,28.4893,-81.3309,28.4805,-81.3309,28.4804,-81.3307,28.4806,-81.3243,28.4805,-81.3077,28.4807,-81.2911,28.4804,-81.2899,28.4797,-81.2887,28.477,-81.2853,28.4729,-81.2807,28.4633,-81.2741,28.4387,-81.258,28.4366,-81.2573,28.4309,-81.257,28.4288,-81.2562,28.4278,-81.2553,28.4235,-81.2498,28.422,-81.2516,28.4201,-81.2519,28.4191,-81.2533,28.4177,-81.2533,28.417,-81.2536,28.4166,-81.2543,28.4166,-81.255,28.4172,-81.2562,28.4169,-81.2582,28.4175,-81.2593,28.4169,-81.2599,28.4161,-81.2601,28.4157,-81.261,28.4157,-81.2618,28.4162,-81.2626,28.4164,-81.2636,28.4168,-81.2638,28.4166,-81.2655,28.4174,-81.2669,28.4176,-81.2699,28.4171,-81.2715],
@@ -11593,7 +12026,7 @@ function carPinHtml(){
     /* A LIGHT windscreen and a DARK rear window. The asymmetry is the whole
        trick: at 20px the silhouette alone cannot tell you which end is the
        front, and a marker whose heading you cannot read is just a dot. */
-    '<rect x="'+(PIN_W*0.26)+'" y="'+(PIN_H*0.25)+'" width="'+(PIN_W*0.48)+
+    '<rect class="cp-ws" x="'+(PIN_W*0.26)+'" y="'+(PIN_H*0.25)+'" width="'+(PIN_W*0.48)+
       '" height="'+(PIN_H*0.19)+'" rx="'+(PIN_W*0.11)+'" fill="rgba(226,240,255,.90)"/>'+
     '<rect x="'+(PIN_W*0.30)+'" y="'+(PIN_H*0.63)+'" width="'+(PIN_W*0.40)+
       '" height="'+(PIN_H*0.13)+'" rx="'+(PIN_W*0.09)+'" fill="rgba(10,15,23,.62)"/>'+
@@ -11870,7 +12303,8 @@ function camSnap(zoomIn){
        slide, so anything beyond a few km is cut rather than panned. */
     const teleport=moved>4000;
     const smooth=!zoomIn&&!teleport&&z===map.getZoom();
-    if(smooth) map.panTo(at,{animate:true,duration:CFG.tickMs/1000,easeLinearity:1});
+    /* 0.2 s = the paint gap (acc>=200), not CFG.tickMs: see COMMIT_0.124.9. */
+    if(smooth) map.panTo(at,{animate:true,duration:0.2,easeLinearity:1});
     else map.setView(at,z,{animate:false});
   }catch(e){ console.warn('follow failed',e) }
   finally{ followSuppress=false }
@@ -11987,7 +12421,13 @@ function setMapStyle(style){
   if(!map) return;
   const t=TILE_STYLES[S.mapStyle];
   if(tileLayer) map.removeLayer(tileLayer);
-  tileLayer=L.tileLayer(t.url,{maxZoom:t.maxZoom,attribution:t.attribution}).addTo(map);
+  /* improve01236 #21: the full Esri credit wraps to two lines at 375px and
+     lands under the Recenter pill. Phones get the short form. */
+  const attr=(window.innerWidth<=760&&S.mapStyle==='satellite')?'Tiles &copy; Esri':t.attribution;
+  /* keepBuffer 6 (default 2): keep more tiles around the view so a moving
+     follow-cam pans onto tiles that are already there instead of fetching
+     them at the edge. */
+  tileLayer=L.tileLayer(t.url,{maxZoom:t.maxZoom,attribution:attr,keepBuffer:6}).addTo(map);
   /* Tiles redraw beneath the existing marker/circle layers — Leaflet's own
      pane order keeps them on top, nothing to re-add on our side. */
 }
@@ -12032,11 +12472,14 @@ function initMap(){
   /* #bgmap is a plain <img> (see markup) — no second Leaflet map to init. */
 
   const c0=currentCity();
-  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([c0.lat,c0.lon],13);
+  /* fadeAnimation:false — follow-cam pans every tick, and each new tile
+     fading in from transparent was a visible blink (v0.124.2). */
+  map=L.map('map',{zoomControl:false,attributionControl:true,fadeAnimation:false}).setView([c0.lat,c0.lon],13);
   setMapStyle(S.mapStyle);
   L.control.zoom({position:'bottomright'}).addTo(map);
   buildCityLayers();
   buildCityPinLayer();
+  ambientReset();
   centerCity(13);
   /* TAKING THE WHEEL. dragstart alone would be the cleaner signal — Leaflet
      does not fire it for programmatic moves — but a scroll-wheel or +/- zoom
@@ -12078,7 +12521,7 @@ function mapGestures(on){
     .forEach(function(h){ if(map[h]) on?map[h].enable():map[h].disable() });
 }
 function lockMap(){
-  if(!map||mapLock||!MOBILE.matches) return;
+  if(!map||mapLock||!MOBILE.matches||psOn()) return;   /* the shell never scrolls, so the map never needs locking */
   mapGestures(false);
   mapLock=document.createElement('button');
   mapLock.id='map-lock'; mapLock.type='button';
@@ -12267,9 +12710,92 @@ function wxFrame(ts){
     }
   }
 }
+/* ---- ambient robotaxis ----------------------------------------------------
+   Other operators' cars, so a city never looks like you are the only fleet in
+   it. Pure scenery: they live outside S (not saved, not simulated, never
+   dispatched), drive the same baked ROADS polylines the fleet does, and are
+   advanced from S.t so they freeze on pause and keep pace at 20x. The sim is
+   untouched — nothing in step() knows they exist. */
+let AMB=[], _ambT=null, _ambAdj=null;
+function ambientClear(){
+  if(map) AMB.forEach(function(a){ if(a.m) map.removeLayer(a.m) });
+  AMB=[]; _ambT=null; _ambAdj=null;
+}
+/* endpoint name -> [other endpoint names] over the current city's ROADS */
+function ambientAdj(){
+  if(_ambAdj) return _ambAdj;
+  const adj={};
+  Object.keys(ROADS).forEach(function(k){
+    const p=k.split('|'); if(p.length!==2) return;
+    (adj[p[0]]=adj[p[0]]||[]).push(p[1]);
+    (adj[p[1]]=adj[p[1]]||[]).push(p[0]);
+  });
+  return _ambAdj=adj;
+}
+/* Give a car a fresh leg out of `from` (or anywhere, when null). */
+function ambientLeg(a,from){
+  const adj=ambientAdj(), names=Object.keys(adj);
+  if(!names.length) return false;
+  if(!from||!adj[from]) from=names[Math.floor(Math.random()*names.length)];
+  const outs=adj[from], to=outs[Math.floor(Math.random()*outs.length)];
+  const path=roadPath(from,to);
+  if(!path||path.length<2) return false;
+  a.path=path; a.len=pathLen(path); a.to=to; a.pos=0;
+  /* Slightly slower than the fleet on average, with spread, so they read as
+     traffic rather than a formation. */
+  a.kmh=(typeof effSpeedKmh==='function'?effSpeedKmh():CFG.speedKmh)*(0.7+Math.random()*0.4);
+  a.dwell=0;
+  return true;
+}
+function ambientReset(){
+  ambientClear();
+  if(!map||S.ambientOn===false) return;
+  const n=(CFG.ambientPerCity&&CFG.ambientPerCity[S.city])|0;
+  for(let i=0;i<n;i++){
+    const a={};
+    if(!ambientLeg(a,null)) break;
+    a.pos=Math.random()*a.len;           /* scatter along the leg, not at the ends */
+    AMB.push(a);
+  }
+  _ambT=S.t;
+}
+function ambientDraw(){
+  if(!map||!AMB.length) return;
+  let dt=S.t-(_ambT==null?S.t:_ambT); _ambT=S.t;
+  /* A jump (fast-forward to next morning, restore) is not a drive: re-scatter
+     rather than racing every car through the whole night in one frame. */
+  if(dt<0||dt>900){ AMB.forEach(function(a){ a.pos=Math.random()*a.len; a.dwell=0 }); dt=0 }
+  AMB.forEach(function(a){
+    if(a.dwell>0){ a.dwell-=dt }
+    else {
+      a.pos+=a.kmh*dt/3600;
+      if(a.pos>=a.len){
+        /* Parked at the kerb for 30 s–3 min of sim time, then off again from
+           where it stopped. */
+        a.dwell=30+Math.random()*150;
+        const at=a.to;
+        if(!ambientLeg(a,at)) ambientLeg(a,null);
+      }
+    }
+    const fix=pathAt(a.path,a.len>0?a.pos/a.len:0);
+    if(!a.m){
+      a.m=L.marker(fix.pt,{interactive:false,keyboard:false,zIndexOffset:-500,
+        icon:L.divIcon({className:'carpin amb',iconSize:[PIN_W,PIN_H],
+          iconAnchor:[PIN_W/2,PIN_H/2],html:carPinHtml()})}).addTo(map);
+    } else a.m.setLatLng(fix.pt);
+    const el=a.m._elRef||(a.m._elRef=a.m.getElement());
+    if(el&&fix.rest.length){
+      const target=carBearing(fix.pt,fix.rest[0]);
+      let cur=a.m._hdg; if(typeof cur!=='number') cur=target;
+      cur+=((target-cur+540)%360)-180; a.m._hdg=cur;
+      el.firstElementChild.style.transform='rotate('+cur.toFixed(1)+'deg)';
+    }
+  });
+}
 function drawMap(){
   if(!map) return;
   updateWxOverlay();
+  ambientDraw();
   if(S.camFollow) camSnap(false);
   S.cars.forEach(function(c){
     let m=carLayer[c.id];
@@ -12306,7 +12832,7 @@ function drawMap(){
     }
     const el=m._elRef;
     if(el){
-      const rot=m._rotEl, body=m._bodyEl;
+      const rot=m._rotEl;
       if(rot){
         /* carHeading() returns a compass bearing wrapped to 0-360, but the
            CSS transition on .cp-rot animates the raw number it is given. Set
@@ -12328,7 +12854,7 @@ function drawMap(){
       }
       /* setAttribute/classList.toggle only when the underlying value actually
          changed, not on every tick regardless. */
-      if(body&&m._lastState!==c.state){ body.setAttribute('fill',C[c.state]); m._lastState=c.state }
+      if(m._lastState!==c.state){ el.setAttribute('data-st',c.state); m._lastState=c.state }
       const isSel=c.id===S.sel;
       if(m._lastSel!==isSel){ el.classList.toggle('on',isSel); m._lastSel=isSel }
     }
@@ -12376,12 +12902,17 @@ function drawMap(){
      it just stops shouting. Part of the style signature so switching
      follow on or off repaints immediately. */
   const dim=S.camFollow?0.34:1;
-  const zoneStyleSig=h+'|'+dim+'|'+zoneLayer.map(function(o){return o.z.on!==false}).join(',');
+  const zoneStyleSig=h+'|'+dim+'|'+((map&&map.getZoom&&map.getZoom()>14)?'z':'')+'|'+zoneLayer.map(function(o){return o.z.on!==false}).join(',');
   if(zoneStyleSig!==lastZoneStyleSig){
     lastZoneStyleSig=zoneStyleSig;
     zoneLayer.forEach(function(o){
       const on=o.z.on!==false;
-      const lvl=on?clamp(o.z.base*CURVES[o.z.p][h]/12,0.13,0.50)*dim:0;
+      /* improve01236 #8: cap .30 (was .50) and halve past street zoom — at
+         19:00 downtown the old peak painted the whole viewport pink when
+         the map was on the car. The surge signal only needs to read at
+         city zoom, where the circles are small. */
+      const zdim=(map&&map.getZoom&&map.getZoom()>14)?0.5:1;
+      const lvl=on?clamp(o.z.base*CURVES[o.z.p][h]/12,0.13,0.30)*dim*zdim:0;
       o.c.setStyle({fillOpacity:lvl,opacity:on?clamp(lvl*1.6,0.42,0.85)*dim:0});
     });
   }
@@ -12930,8 +13461,10 @@ function resetRenderCaches(){
 }
 function render(){
   const h=hour();
-  /* Both are no-ops in the common case — see progGates(). */
-  progGates(); progTrack();
+  /* Both are no-ops in the common case — see progGates(). Skipped until
+     BOOTED (improve01236 P0-1): before restore()/newFleet() S is a
+     placeholder and must not be banked into PROG. */
+  if(BOOTED){ progGates(); progTrack(); }
   /* THE APPLICATION TICKS WHILE THE CLOCK IS STOPPED (Pavel, 2026-07-31).
      checkApp() and checkFinale() are called from checkUnlocks(), which runs
      inside step() — and step() is skipped entirely while the sim is paused
@@ -13149,6 +13682,20 @@ function render(){
       : 'You are the only operator.')+'</div>';
     if(irn) inc+='<div class="empty">'+escapeHtml(irn)+'</div>';
     $('inc-list').innerHTML=inc;
+    /* Map pill (v0.124.5): the most overdue blocked car, same crit threshold
+       as its panel card. Rebuilt on the same signature, so it ticks with
+       the panel once a second. */
+    const ia=$('inc-alert');
+    if(blocked.length){
+      const w=blocked.slice().sort(function(a,b){return b.blocked-a.blocked})[0];
+      ia.dataset.car=w.id;
+      ia.classList.toggle('crit',w.blocked>CFG.cancelAt*0.7);
+      ia.innerHTML='<svg class="ms"><use href="#i-report"/></svg><span>'+escapeHtml(w.id)+
+        ' blocked · '+Math.round(w.blocked)+'s'+(blocked.length>1?' · +'+(blocked.length-1)+' more':'')+
+        '</span><span class="go">Take control →</span>';
+      ia.setAttribute('aria-label',w.id+' is blocked — take control');
+      ia.hidden=false;
+    } else { ia.hidden=true; ia.innerHTML=''; delete ia.dataset.car }
   }
 
   /* ride queue */
@@ -13284,6 +13831,8 @@ function render(){
     }).join(''):'<div class="sub">'+(S.onClock?(live.length?'Waiting for offers.':'Connect a platform.'):'Clocked off.')+'</div>';
   }
 
+  renderOfferBar();
+
   /* Accepting with no free car quietly converts a 45s decision into a
      hidden 9-minute rideExpire timer with no countdown anywhere — the rider
      is still out there, still waiting, and still able to give up on you. */
@@ -13373,6 +13922,14 @@ function render(){
 
   /* console rail */
   const sel=S.cars.filter(function(c){return c.id===S.sel})[0]||S.cars[0];
+  /* improve01236 #7: with no car (a fresh city after a switch) these cells
+     used to keep whatever the previous city's car last painted. */
+  if(!sel){
+    $('sel-name').textContent='—';
+    $('sel-state').textContent=LABEL.idle; $('sel-state').className='pill p-idle';
+    $('chg-arr').textContent=''; $('chg-arr').className='';
+    $('m-fare').textContent='—'; $('m-drop').textContent='—';
+  }
   if(sel){
     $('sel-name').textContent=spec(sel).name+' · '+sel.id;
     $('sel-state').textContent=LABEL[sel.state];
@@ -13520,8 +14077,11 @@ function render(){
   $('cta-main').innerHTML=top
     ?('<span class="cta-lbl">Accept '+escapeHtml(top.from)+'</span>'
       +'<b class="cta-amt">'+money2(offerNet(top))+'</b>')
-    :('<span class="cta-lbl">'+(S.onClock?'No offers':'Clock on')+'</span>');
-  $('cta').classList.toggle('off',!S.onClock);
+    :('<span class="cta-lbl">'+(S.onClock?'No offers':(S.cars.length?'Clock on':'No car in service'))+'</span>');
+  /* improve01236 #26: with nothing in service the CTA cannot clock on
+     (clockOn() toasts and returns) — a hot red button that does nothing is
+     the wrong promise. Grey, disabled, and it says why. */
+  $('cta').classList.toggle('off',!S.onClock&&S.cars.length>0);
   /* Only "no offer at all" disables it — matches the offers panel's own
      row-level Accept button, which has never required an idle car either.
      acceptOffer() already handles "accepted, nothing free to serve it yet"
@@ -13529,7 +14089,7 @@ function render(){
      idle>0 here just made the CTA a stricter, inconsistent second gate on
      the exact same function for no documented reason — that's the "big
      button won't click, the small one does" report. */
-  $('cta').disabled=S.onClock?!top:false;
+  $('cta').disabled=S.onClock?!top:!S.cars.length;
   /* Decline is stricter than Accept on purpose: off-shift the blue button is
      "Clock on", so there is nothing named for the X to refuse, and with no
      offers there is nothing to refuse at all. It always targets the SAME
@@ -13573,8 +14133,8 @@ function render(){
     :(S.onClock?('On · '+(S.workedSec/3600).toFixed(1)+' h'):'Off');
   const cb=$('clock');
   cb.textContent=S.ffwd?'Advancing…':(S.onClock?'Clock off':'Clock on');
-  cb.className='ghost clockbtn'+(S.onClock?' on':' off');
-  cb.disabled=!!S.ffwd;
+  cb.className='ghost clockbtn'+(S.onClock?' on':(S.cars.length?' off':''));
+  cb.disabled=!!S.ffwd||(!S.onClock&&!S.cars.length);   /* improve01236 #26 */
   $('fare-val').textContent=S.fareMult.toFixed(1)+'×';
   $('cpo-val').textContent=S.carsPerOp;
   /* The policy strip shows the truth rather than a decorative default. */
@@ -13607,6 +14167,7 @@ function render(){
     if(S.speed===0||i>spIdx){ dot.className=''; return }
     dot.className=(spIdx===CFG.speeds.length-1&&i===spIdx)?'hot':'on';
   });
+  psRender();   /* phone shell status bar mirrors what was just painted */
 }
 
 /* ============================================================
@@ -13937,7 +14498,40 @@ $('plat-rows').addEventListener('click',function(e){
   const p=platform(b.dataset.plat); p.on=!p.on;
   log(p.n,p.on?'connected':'disconnected',0);
   render();
+  rayCheck();          /* improve01236 P0-2 — beat 3 must not lecture about a platform already connected */
 });
+/* Phone offer bar (v0.124.7) — see its CSS note. Text is only rewritten
+   when the shown offer CHANGES (lastBarId); the countdown is a textContent
+   update. Same reason #offer-list is signature-gated: rebuilding a button
+   under a finger is how Accept taps got eaten in 0.68.0. */
+let lastBarId=null;
+function renderOfferBar(){
+  const bar=$('offer-bar'); if(!bar) return;
+  const blocked=!$('ray').hidden||!$('prologue').hidden||!$('intro').hidden
+    ||!!document.querySelector('.modal:not([hidden])');
+  const list=S.onClock?S.offers.slice(-CFG.offerCap):[];
+  const o=list.reduce(function(a,x){ return !a||x.left<a.left?x:a },null);
+  const show=!!o&&!blocked&&window.matchMedia('(max-width:760px)').matches;
+  bar.classList.toggle('on',show);
+  document.body.classList.toggle('has-offerbar',show);
+  if(!show){ lastBarId=null; return }
+  if(o.id!==lastBarId){
+    lastBarId=o.id;
+    const p=platform(o.plat), tgt=offerTarget(o);
+    $('ob-pn').textContent=p.n;
+    $('ob-from').textContent=o.from;
+    $('ob-to').textContent='→ '+o.to;
+    $('ob-net').textContent=money2(offerNet(o));
+    $('ob-rt').textContent=uKm(o.km,1)+' · '+Math.round(o.km/effSpeedKmh()*60)+' min · '
+      +(tgt?uKm(tgt.dh,1)+' deadhead → '+tgt.id:'no car free')
+      +(list.length>1?' · +'+(list.length-1)+' more':'');
+    $('ob-acc').dataset.id=o.id; $('ob-dec').dataset.id=o.id;
+  }
+  bar.classList.toggle('warn',o.left<5);
+  $('ob-cd').textContent=Math.ceil(o.left)+'s';
+}
+$('ob-acc').addEventListener('click',function(){ if(this.dataset.id) acceptOffer(this.dataset.id) });
+$('ob-dec').addEventListener('click',function(){ if(this.dataset.id) declineOffer(this.dataset.id) });
 $('offer-list').addEventListener('click',function(e){
   const a=e.target.closest('button[data-acc]');
   if(a) return acceptOffer(a.dataset.acc);
@@ -13978,8 +14572,19 @@ $('offer-list').addEventListener('click',function(e){
 function bringIntoView(el,instant){
   if(!el||!el.scrollIntoView) return false;
   const de=document.documentElement;
-  /* Nothing to do if the page itself doesn't scroll — the desktop case. */
-  if(de.scrollHeight<=de.clientHeight+2) return false;
+  /* Nothing to do if the page itself doesn't scroll — the desktop case.
+     BOTH roots are checked (Pavel, 2026-10-17, iPhone: tutorial cards never
+     moved the page to their target). At <=1499px html,body are height:100%
+     + overflow:auto, so the scroll container is <body> and <html> always
+     reports scrollHeight==clientHeight — testing only <html> made this an
+     early return on every phone. */
+  const bd=document.body;
+  if(de.scrollHeight<=de.clientHeight+2&&(!bd||bd.scrollHeight<=bd.clientHeight+2)) return false;
+  /* Inside an open modal (garage, shift report) the card is already on screen
+     and scrolls itself; scrollIntoView would scroll the MODAL's own content
+     under its sticky header instead (0.124.6 regression: beat 1 opened the
+     garage pre-scrolled 167px, header text overlapping the slot chips). */
+  if(el.closest('.modal')) return false;
   const r=el.getBoundingClientRect();
   const vh=window.innerHeight||de.clientHeight;
   /* Already comfortably visible: leave the scroll alone. Yanking the page
@@ -14003,6 +14608,7 @@ function bringIntoView(el,instant){
 function flashSection(panelId){
   const el=$(panelId);
   if(!el) return;
+  if(psOn()){ psOpen(panelId); return }   /* phone shell: "look here" opens that sheet */
   el.classList.remove('nav-highlight');
   void el.offsetWidth;   /* force reflow so a repeat click restarts the animation */
   el.classList.add('nav-highlight');
@@ -14045,6 +14651,7 @@ let CP=null;
 function showInConsole(panelId,label,iconHref){
   const el=$(panelId);
   if(!el) return;
+  if(psOn()){ psOpen(panelId); return }   /* phone shell: a bottom sheet, not the console overlay */
   if(CP&&CP.panelId===panelId){ bringIntoView($('dh-console-panel')); return }
   if(CP) restoreConsolePanel();
   if(!$('dodge-incar').hidden) closeDodge();
@@ -14176,7 +14783,7 @@ document.querySelectorAll('.t-apps .t-app').forEach(function(b){
     }
     if(b.id==='app-trophy'){ openTrophies(); return }
     if(b.dataset.panel){
-      const label=b.querySelector('label'), use=b.querySelector('use');
+      const label=b.querySelector('.lb-long')||b.querySelector('label'), use=b.querySelector('use');
       /* "Already open" still marks-seen — northstarplan.md §3.2's own rule,
          same reasoning as achvMarkSeen(): a player who opens this panel and
          looks has seen whatever it holds, whether or not anything about the
@@ -14224,9 +14831,13 @@ tbtn.addEventListener('click',function(){
   tbtn.querySelector('use').setAttribute('href',night?'#i-moon':'#i-sun');
   tbtn.setAttribute('aria-label',night?'Night':'Day');
   tbtn.setAttribute('title','Switch to '+(night?'night':'day')+' theme');
-  /* The popover row's own label. Names the theme this button would switch TO,
-     matching the icon beside it. */
-  const ttag=$('theme-tag'); if(ttag) ttag.textContent=night?'Night':'Day';
+  /* The popover row's own label reads as STATE (improve01236 #17) — every
+     other row in the popover (Sound: On, Distance: mi, Map style: Satellite)
+     names what is in force, and this one used to name the target instead.
+     The icon and tooltip keep describing the action. */
+  const ttag=$('theme-tag'); if(ttag) ttag.textContent=night?'Day':'Night';
+  /* Persist (improve01236 #17b): the choice used to be lost on every reload. */
+  try{ localStorage.setItem('dh-theme',night?'day':'night') }catch(e){}
   /* The tone is written inline, which outranks html[data-theme="night"], so
      the day/night variant has to be re-picked here or night keeps day's tone.
      The city cards carry the same tint inline per card, so they rebuild too —
@@ -14234,6 +14845,11 @@ tbtn.addEventListener('click',function(){
   applyCityTone();
   renderCityTabs();
 });
+/* Restore the persisted theme once, at boot, through the same click path so
+   every side effect (map class, icon, tone, city tabs) stays in one place. */
+try{
+  if(localStorage.getItem('dh-theme')==='night'&&root.getAttribute('data-theme')!=='night') tbtn.click();
+}catch(e){}
 
 /* ============================================================
    PERSISTENCE
@@ -14262,7 +14878,7 @@ const SLOTS=['slot1','slot2','slot3'];
    SAVE_V above is the STATE SHAPE version and moves only when the
    snapshot format changes — the two are deliberately independent, so
    shipping 0.9.0 does not invalidate 0.8.0 saves. */
-const VERSION='0.123.6';
+const VERSION='0.125.0';
 
 function snapshot(){
   return {
@@ -14275,7 +14891,7 @@ function snapshot(){
       over:S.over, d:S.d, city:S.city,
       surge:S.surge, ray:S.ray, unlocked:S.unlocked,
       /* Player settings. Absent from older saves; restore() defaults them. */
-      autoCharge:S.autoCharge, units:S.units, soundOn:S.soundOn, mapStyle:S.mapStyle,
+      autoCharge:S.autoCharge, units:S.units, soundOn:S.soundOn, mapStyle:S.mapStyle, ambientOn:S.ambientOn,
       onClock:S.onClock, shiftStart:S.shiftStart, workedSec:S.workedSec,
       billedSec:S.billedSec, shiftNo:S.shiftNo, workedToday:S.workedToday,
       offers:S.offers,
@@ -14526,6 +15142,7 @@ function sanitizeRide(r){
 
 function restore(save,opts){
   opts=opts||{};
+  BOOTED=true;                 /* see the BOOTED declaration above PROG */
   /* sharedCash defaults true — that is the CITY-SWITCH/RESUME behaviour
      (see the companyCash block near the end of this function): the save's
      own s.cash is a stale display value and the live company ledger wins.
@@ -14613,6 +15230,8 @@ function restore(save,opts){
   if(S.autoCharge===true) findEgg('autocharge');
   /* Same default pattern: a save from before sound existed gets it ON. */
   S.soundOn=typeof s.soundOn==='boolean'?s.soundOn:true;
+  S.ambientOn=s.ambientOn!==false;
+  paintAmbient(); ambientReset();
   /* A save from before progressive disclosure has seen the whole console,
      so do not take it away — grant everything rather than re-locking. */
   S.unlocked=Array.isArray(s.unlocked)?s.unlocked.slice()
@@ -14889,6 +15508,14 @@ function setSpeed(v){
 function physKey(k){ return k==='auto'?('auto:'+S.city):k }
 
 const PROG_V=5;
+/* improve01236 P0-1: render() runs on the main tick the whole time the
+   #resume modal is up, and progTrack() inside it did PROG.companyCash=S.cash
+   with S still the fresh-state literal ($800) — clobbering the value
+   progLoad() had just read, so restore() then "trusted" $800 and every
+   reload reset the company's money. BOOTED flips true only once the world
+   is real (restore() or newFleet() has run); until then render() paints but
+   never writes progress. */
+let BOOTED=false;
 let PROG={unlocked:{austin:true}, results:{}, last:'austin', eggs:{}, achv:{},
   /* Which achievements the player has actually LOOKED at, which is not the
      same as which they hold — that difference is the whole unread badge.
@@ -14999,6 +15626,8 @@ function progSave(){
        at every call site) with typeof-object guards, same style as the
        v4->v5 companyCash migration just above. */
     promoUsed:PROG.promoUsed, promoNudged:PROG.promoNudged,
+    paoloGift:PROG.paoloGift,   /* improve01236 #3 — paid once, ever */
+    stagesSeen:PROG.stagesSeen, /* improve01236 #15 — panel locks are per player */
     app:PROG.app, thread:PROG.thread, finale:PROG.finale,
     compPromoUsed:PROG.compPromoUsed, garageWelcomed:PROG.garageWelcomed,
     /* storyplan.md §4. Listed here AND read back in progLoad() below — the
@@ -15110,7 +15739,7 @@ const ACHV=[
    live:function(){ return !!(S.d&&S.d.done>0) }},
   {id:'first-shift', name:'Clocked Off',     hint:'Finish a shift.',
    shift:function(){ return true },
-   paolo:"First one's done. You'll remember it longer than the next four hundred."},
+   paolo:"First one's done, and the transfer is in your account like I said. You'll remember this one longer than the next four hundred."},
 
   {id:'black',       name:'In the Black',    hint:'Finish a shift with a profit.',
    shift:function(r){ return r.net>0 },
@@ -15738,6 +16367,8 @@ function progApply(r){
        yet", which is correct for every pre-existing save. */
     if(r.promoUsed&&typeof r.promoUsed==='object') PROG.promoUsed=r.promoUsed;
     if(r.promoNudged&&typeof r.promoNudged==='object') PROG.promoNudged=r.promoNudged;
+    if(r.paoloGift) PROG.paoloGift=true;
+    if(r.stagesSeen&&typeof r.stagesSeen==='object') PROG.stagesSeen=r.stagesSeen;
     /* BUG FIX 2026-07-31 (v0.94.0). These two shipped the same day, in
        v0.90.0 and v0.91.0, and BOTH were written by their mark* functions
        (which dutifully called progSave()) while progSave()'s own payload
@@ -16077,7 +16708,21 @@ function reportStat(row){
    minute of the first shift; `shiftNo>0 && !onClock` is the phrase the codebase
    already uses for a FINISHED shift (it gates the ops panel and tutorial beat
    12). Every gate below reads this instead of spelling it out again. */
-function shiftFinished(){ return S.shiftNo>0&&!S.onClock }
+/* improve01236 #10: in the FIRST city only, a "shift" has to be a real one
+   before it opens the next city — at least CFG.realShiftRides rides or
+   CFG.realShiftSec on the clock. Live play showed a 6-minute, one-ride,
+   −$85 shift lighting up Dallas, with the guided day abandoned mid-script
+   and Austin's fixed costs still billing. Later cities keep the plain rule:
+   by then the player knows what a shift is. Reads the shift that just
+   ended: workedSec/S.d survive clockOff() until the next clockOn(), and
+   once on the clock again the function is false anyway. */
+function shiftFinished(){
+  if(!(S.shiftNo>0&&!S.onClock)) return false;
+  if(S.city!==cityList()[0]) return true;
+  const r=PROG.results[S.city];
+  if(r&&r.shiftDone) return true;
+  return S.workedSec>=CFG.realShiftSec||!!(S.d&&S.d.done>=CFG.realShiftRides);
+}
 /* Has city `id` ever had a shift clocked off, across all time? The live run is
    checked first because the permanent record is only written on the autosave
    cadence, and a tab should light the instant the shift report appears. */
@@ -16135,9 +16780,9 @@ function gateHint(kind){
   const first=CITIES[cityList()[0]];
   if(typeof kind==='string'&&kind.indexOf('shift1@')===0){
     const c=CITIES[kind.slice(7)];
-    return c?('clock off a shift in '+c.name+' to unlock'):'not available yet';
+    return c?('clock off a '+(kind.slice(7)===cityList()[0]?'real shift (an hour, or three rides)':'shift')+' in '+c.name+' to unlock'):'not available yet';
   }
-  if(kind==='shift1') return 'clock off your first shift in '+first.name+' to unlock';
+  if(kind==='shift1') return 'clock off a real shift in '+first.name+' to unlock';
   if(kind==='day1')   return 'finish your first day in '+first.name+' to unlock';
   return 'not available yet';
 }
@@ -16685,18 +17330,30 @@ function ownCardHtml(){
       specRow('Energy',uPerDist(v.kwhPerKm*0.19*KM_PER_MI))+
       specRow('Fixed cost',money2(v.fixed)+'/day')+
     '</div>'+
+    /* improve01236 #24: "Fixed cost $93/day" next to "Yours — $0" needed the
+       one-line reason: it is not rent. */
     '<div class="card-note">Your own car — already paid for, now working for a '+
-      'living.</div>'+
+      'living. The fixed cost is insurance, software and depreciation — owed '+
+      'whether it drives or not.</div>'+
     '<div class="card-acts">'+
       '<button class="pri avail" data-get="saloon" data-how="own">'+
         '<span>Register it</span><small>Yours — $0</small></button>'+
       '<div class="ready">Available now</div>'+
     '</div></div>';
 }
+/* improve01236 #23: first garage visit only (showOwnCard()), the catalogue
+   is rendered but folded behind one button — with $800 the only live rows
+   are "Register it" and Rent, and seven cards of ten stats each buried the
+   one decision that mattered. Stays open once asked for. */
+let garShowAll=false;
 function renderGarage(){
   $('gar-cash').textContent=money(S.cash);
+  const fold=showOwnCard()&&!garShowAll;
   $('gar-cards').innerHTML=(showOwnCard()?ownCardHtml():'')+
-    (compPromoEligible()?compPromoCardHtml():'')+CATALOG.map(cardHtml).join('');
+    (fold?'<button type="button" id="gar-more">See the other '+CATALOG.length+' cars — rent or finance instead</button>':'')+
+    '<div class="gar-more-wrap"'+(fold?' hidden':'')+'>'+
+    (compPromoEligible()?compPromoCardHtml():'')+CATALOG.map(cardHtml).join('')+
+    '</div>';
   /* The title tracks the same distinction the Fleet button does (see $('buy')
      above): the first one is a choice, the next one is an addition. */
   $('garage-title').textContent=S.cars.length?'Add a vehicle':'Choose a vehicle';
@@ -16937,6 +17594,7 @@ function dodgeCar(ctx,cx,cy,w,h,paint,flip,glow){
 }
 let DODGE=null;
 function openDodge(carId){
+  if(psOn()) psOpen(null);   /* phone shell: the camera view takes the whole screen */
   const c=S.cars.filter(function(x){return x.id===carId})[0];
   if(!c||c.state!=='blocked') return;   /* already resolved elsewhere */
   /* If the dodge-brief Paolo card had the sim paused, ADOPT its remembered
@@ -16971,6 +17629,7 @@ function openDodge(carId){
   cv.width=Math.max(160,Math.round(r.width))||320;
   cv.height=Math.max(140,Math.round(r.height))||260;
   DODGE={car:c, lane:1, obstacles:[], t:0, dur:8, spawnAt:0.6, spawnEvery:1.05,
+    spawned:0, sinceMine:0,
     alive:true, raf:null, last:0, prevSpeed:prevSpeed};
   $('dodge-secs').textContent=DODGE.dur;   /* never hardcode it in the copy */
   dodgeDraw();
@@ -16995,7 +17654,17 @@ function dodgeTick(now){
     DODGE.spawnAt=DODGE.spawnEvery;
     /* The paint is picked ONCE, at spawn. Choosing it in the draw call would
        reroll every frame and the car would strobe through four colours. */
-    DODGE.obstacles.push({lane:Math.floor(Math.random()*3), y:-24,
+    /* v0.125.0 (Pavel: "many times I was able to go straight for 8 seconds").
+       Three random lanes left the player's own lane empty for a whole run
+       about one time in eight. The FIRST car now always comes down the lane
+       the player is in (the centre, at the start), and after that the
+       player's lane is never skipped more than twice running — standing
+       still anywhere loses; one car per spawn keeps it always dodgeable. */
+    const mine=DODGE.spawned===0||DODGE.sinceMine>=2;
+    const ln=mine?DODGE.lane:Math.floor(Math.random()*3);
+    DODGE.spawned++;
+    DODGE.sinceMine=(ln===DODGE.lane)?0:DODGE.sinceMine+1;
+    DODGE.obstacles.push({lane:ln, y:-24,
       paint:Math.floor(Math.random()*DODGE_TRAFFIC.length)});
   }
   /* One source of truth for the geometry. Fall speed scales with the canvas's
@@ -17815,14 +18484,22 @@ $('tr-close').addEventListener('click',closeConsolePanel);
 
 $('saves').addEventListener('click',openSaves);
 $('garage-btn').addEventListener('click',openGarage);
+/* improve01236 P0-2: rayCheck() used to run only from stepOnce() (which
+   needs S.running) and rayDismiss(). Beat 1 is dismissed with the garage
+   still open, so its rayCheck() bailed on the garage guard, and nothing
+   re-evaluated beats 2/3 until the player clocked on — which needs the very
+   platform beat 3 was going to explain. Closing the garage is the moment
+   those beats are waiting for, so it asks. */
 $('gar-close').addEventListener('click',function(){
   $('garage').hidden=true;
   maybeNudgePromo();   /* transferplan.md §4.2 — after close, never on top of it */
+  rayCheck();
 });
 $('garage').addEventListener('click',function(e){
-  if(e.target===$('garage')){ $('garage').hidden=true; maybeNudgePromo() }
+  if(e.target===$('garage')){ $('garage').hidden=true; maybeNudgePromo(); rayCheck() }
 });
 $('gar-cards').addEventListener('click',function(e){
+  if(e.target.closest('#gar-more')){ garShowAll=true; renderGarage(); return }
   const b=e.target.closest('button[data-get]');
   if(b) acquire(b.dataset.get,b.dataset.how);
 });
@@ -17845,18 +18522,26 @@ $('savemgr').addEventListener('click',function(e){
 });
 /* Clicking any blocked-car alert opens the dodge mini-game for that car;
    the safety-score alert (no data-car) is inert, same as before. */
-$('inc-list').addEventListener('click',function(e){
-  const a=e.target.closest('.alert.blocked[data-car]');
-  if(!a) return;
+/* The map pill is the same action as the panel card — one handler body
+   (incidentTakeControl), so the two cannot drift apart. */
+function incidentTakeControl(carId){
+  if(!carId) return;
   /* Neither the brief nor the mini-game while the garage or the shift
      report is open (Pavel's ask, 2026-07-30) — the Incidents panel sits
      behind both modals in practice, but the guard is here rather than
      assumed. */
   if($('garage').hidden&&$('report').hidden){
     /* First time only: explain it, then start on dismissal. */
-    if(!S.ray.dodgeSeen&&!raySkippedEver()) rayDodgeBrief(a.dataset.car);
-    else openDodge(a.dataset.car);
+    if(!S.ray.dodgeSeen&&!raySkippedEver()) rayDodgeBrief(carId);
+    else openDodge(carId);
   }
+}
+$('inc-list').addEventListener('click',function(e){
+  const a=e.target.closest('.alert.blocked[data-car]');
+  if(a) incidentTakeControl(a.dataset.car);
+});
+$('inc-alert').addEventListener('click',function(){
+  incidentTakeControl(this.dataset.car);
 });
 $('dodge-left').addEventListener('click',function(){ dodgeLane(-1) });
 $('dodge-right').addEventListener('click',function(){ dodgeLane(1) });
@@ -18299,7 +18984,9 @@ function prologueOfficeArt(now){
    Rides on the existing WebAudio synth (no mp3s) and so respects the sound
    toggle for free; beep() no-ops when S.soundOn is false or the AudioContext
    was never unlocked by a gesture. */
+let sndMsgAt=0;
 function sndMsg(){
+  const now=Date.now(); if(now-sndMsgAt<400) return; sndMsgAt=now;  /* one ping per message */
   beep(720,0.05,'sine',0.045);
   setTimeout(function(){ beep(980,0.07,'sine',0.04) },95);
 }
@@ -18511,7 +19198,11 @@ function showPrologue(next){
       atBottom();
       sndMsg();
       btn.disabled=false;
-      btn.textContent=(i>=beats.length)?"Let's go":'Accept';
+      /* improve01236 #13: "Accept" is the first tap — the choice to hear him
+         out. Every tap after that is just the next message, so it reads
+         "Continue" (as the city-arrival card already does); Decline stays,
+         because walking out mid-thread is still a real reaction. */
+      btn.textContent=(i>=beats.length)?"Let's go":'Continue';
       /* §3.2's fork lands here: when it ships, the last beat renders two
          buttons instead of relabelling this one. */
     }, i===1?260:520);
@@ -18686,9 +19377,10 @@ function showIntro(next){
    switchCity() passes this; every other caller is unaffected. */
 function newFleet(cityId,opts){
   opts=opts||{};
+  BOOTED=true;                 /* see the BOOTED declaration above PROG */
   S.cars=[]; S.rides=[]; S.offers=[]; S.log=[];
   S.day=1; S.seq=0; S.sel=null; S.camFollow=null; S.camInit=false;
-  S.onClock=false; S.shiftNo=0; S.workedSec=0; S.billedSec=0;
+  S.onClock=false; S.windDown=false; S.shiftNo=0; S.workedSec=0; S.billedSec=0;
   /* Calendar-day flag for the soloSeat stipend (see billMidnight()) —
      distinct from workedSec, which is shift-scoped and reset by clockOn().
      A fresh fleet has not worked today yet, in any city. */
@@ -18715,7 +19407,17 @@ function newFleet(cityId,opts){
      hour one; without this it inherited Austin's 'Supervised' and the topbar
      lied about the one thing that makes Dallas Dallas. */
   S.permit=currentCity().permit||'Supervised';
+  /* improve01236 #15: the panel locks are teaching aids (S.unlocked is only
+     ever read by paintLocks and the dock's .locked class). A player opening
+     their second city has already learned every panel, so every stage they
+     have ever unlocked anywhere starts open here. The first city still
+     starts from scratch — that is where the lessons are. */
   S.unlocked=['garage'];
+  if(S.city!==cityList()[0]&&PROG.stagesSeen){
+    Object.keys(PROG.stagesSeen).forEach(function(id){
+      if(S.unlocked.indexOf(id)<0) S.unlocked.push(id);
+    });
+  }
   /* Cash: inherit the company's existing balance when opening a new city
      inside an existing company; only reset to CFG.startCash when there is no
      company yet, or the caller explicitly asked for a clean one. Either way
@@ -18898,6 +19600,110 @@ syncSoundBtn();
 syncRayBtn();
 layoutTopbarIcons();
 MOBILE.addEventListener('change',layoutTopbarIcons);
+
+/* ---------------- phone shell (v0.125.0) ----------------
+   See the PHONE SHELL CSS note. PS_OPEN is the key of the one sheet that is
+   up (a panel id, or 't-side' / 't-ctl' / 'topbar' / 'more'), null for the
+   bare map. Panels are shown where they live — never moved — so this needs
+   none of CP's home/placeholder bookkeeping. */
+var PS_OPEN=null, PS_PREV_SPEED=null;   /* var: render() can run before this line does */
+const PS_PROXY={clock:'ps-clock','tb-cash-box':'ps-city',seg:'ps-speed'};
+function psOn(){ return document.body.classList.contains('pshell') }
+function psEl(k){
+  if(!k) return null;
+  if(k==='more') return $('ps-more');
+  if(k==='t-side'||k==='t-ctl'||k==='topbar') return document.querySelector('.'+k);
+  return $(k);
+}
+function psTabs(){
+  let hit=false;
+  const tabs=document.querySelectorAll('#ps-tabs button');
+  tabs.forEach(function(b){
+    const on=b.dataset.ps===(PS_OPEN||'map');
+    if(on) hit=true;
+    b.setAttribute('aria-pressed',String(on));
+  });
+  /* a sheet reached through More lights More */
+  if(!hit) tabs[tabs.length-1].setAttribute('aria-pressed','true');
+}
+function psOpen(k){
+  const cur=psEl(PS_OPEN);
+  if(cur) cur.classList.remove('ps-on');
+  PS_OPEN=(psOn()&&k&&k!=='map'&&psEl(k))?k:null;
+  const el=psEl(PS_OPEN);
+  if(el){ el.classList.add('ps-on'); el.scrollTop=0 }
+  document.body.classList.toggle('ps-sheet',!!PS_OPEN);
+  const tab=document.querySelector('#ps-tabs button[data-ps="'+(PS_OPEN||'map')+'"]');
+  if(tab) tab.classList.remove('ps-new');
+  psTabs();
+}
+/* A dot on the tab instead of opening a sheet under the player's thumb. */
+function psBadge(k){
+  if(PS_OPEN===k) return;
+  const tab=document.querySelector('#ps-tabs button[data-ps="'+k+'"]')
+          ||document.querySelector('#ps-tabs button[data-ps="more"]');
+  if(tab) tab.classList.add('ps-new');
+}
+/* raySpotEl()'s phone-shell step: a tutorial target has to be on screen
+   before it can be ringed. Topbar controls have a stand-in in the status
+   bar; anything else gets the sheet it lives in opened. */
+function psReveal(el){
+  if(el.id&&PS_PROXY[el.id]) return $(PS_PROXY[el.id]);
+  const box=el.closest('.panel,.t-side,.t-ctl,.topbar');
+  if(!box) return el;
+  psOpen(box.classList.contains('panel')?box.id
+    :box.classList.contains('t-side')?'t-side'
+    :box.classList.contains('t-ctl')?'t-ctl':'topbar');
+  return el;
+}
+function psSet(el,txt){ if(el&&el.textContent!==txt) el.textContent=txt }
+function psRender(){
+  if(!psOn()) return;
+  psSet($('ps-sub'),$('city-pick-label').textContent+' · Day '+$('tb-day').textContent+' · '+$('tb-clock').textContent);
+  psSet($('ps-cash'),$('tb-cash').textContent);
+  const ck=$('clock'), pk=$('ps-clock');
+  psSet(pk,ck.textContent);
+  pk.disabled=ck.disabled;
+  pk.classList.toggle('on',!!S.onClock);
+  if(S.speed>0) PS_PREV_SPEED=S.speed;
+  psSet($('ps-speed'),(S.speed>0?S.speed:(PS_PREV_SPEED||CFG.defaultSpeed||8))+'×');
+  $('ps-pause').setAttribute('aria-pressed',String(S.speed===0));
+  const now=$('now-text').textContent.trim();
+  $('ps-now').hidden=!now||now==='—';
+  psSet($('ps-now-text'),now);
+}
+function psSpeed(v){
+  const b=document.querySelector('#seg button[data-speed="'+v+'"]');
+  if(b) b.click();
+}
+function psSync(){
+  const on=MOBILE.matches;
+  if(on===psOn()) return;
+  if(!on) psOpen(null);
+  document.body.classList.toggle('pshell',on);
+  if(on&&typeof unlockMap==='function') unlockMap();
+  setTimeout(function(){ if(typeof map!=='undefined'&&map) map.invalidateSize() },80);
+  if(on) psRender();
+}
+$('ps-tabs').addEventListener('click',function(e){
+  const b=e.target.closest('button[data-ps]'); if(!b) return;
+  const k=b.dataset.ps;
+  psOpen(k==='map'||k===PS_OPEN?null:k);
+});
+$('ps-more').addEventListener('click',function(e){
+  const b=e.target.closest('button[data-ps]'); if(!b) return;
+  if(b.dataset.ps==='trophy'){ psOpen(null); openTrophies(); return }
+  psOpen(b.dataset.ps);
+});
+$('ps-city').addEventListener('click',function(){ psOpen(PS_OPEN==='topbar'?null:'topbar') });
+$('ps-clock').addEventListener('click',function(){ $('clock').click() });
+$('ps-speed').addEventListener('click',function(){ psSpeed(S.speed===8?4:8) });
+$('ps-pause').addEventListener('click',function(){
+  psSpeed(S.speed>0?0:(PS_PREV_SPEED||CFG.defaultSpeed||8));
+});
+$('ps-now').addEventListener('click',function(){ $('t-now').click() });
+MOBILE.addEventListener('change',psSync);
+psSync();
 /* The markup carries `hidden`, but assert it here too so a refactor that
    drops the attribute cannot ship a card stuck on screen. */
 $('ray').hidden=true; raySpotClear();
@@ -19044,6 +19850,9 @@ setInterval(function(){
        hold a hand-edited file, and m.day/m.clock/m.cars used to go straight
        into innerHTML unescaped. */
     $('rs-body').innerHTML=
+      /* improve01236 #16: with per-city autosaves the city is the one fact
+         that disambiguates "Day 1 · 19:15". */
+      '<div class="rp-row"><span>City</span><span>'+escapeHtml((CITIES[S.city]||{}).name||S.city)+'</span></div>'+
       '<div class="rp-row"><span>Day</span><span>'+escapeHtml(Number(m.day))+' · '+escapeHtml(m.clock)+'</span></div>'+
       '<div class="rp-row"><span>Cash</span><span>'+escapeHtml(money(m.cash))+'</span></div>'+
       '<div class="rp-row"><span>Fleet</span><span>'+escapeHtml(Number(m.cars))+(m.cars===1?' car':' cars')+'</span></div>'+
@@ -19090,6 +19899,7 @@ window.DH_ACT1={
      reassigned on a city switch, so exporting the array itself would hand the
      console and the test harness the previous city's data forever. */
   roads:function(){ return ROADS },
+  psOpen:psOpen,psBadge:psBadge,psOn:psOn,psReveal:psReveal,   /* phone shell (v0.125.0) */
   roadPath:roadPath,roadFix:roadFix,
   dodgeGeom:dodgeGeom,dodgeCar:dodgeCar,dodgeDraw:dodgeDraw,dodgeLaneX:dodgeLaneX,
   CAR_OUTLINE:CAR_OUTLINE,carPathD:carPathD,carPinHtml:carPinHtml,

@@ -1,0 +1,78 @@
+v0.98.0 — Fix: nobody could create an account
+
+Pavel, from the live site: POST /api/register returning 500, and the intro
+screen saying only "server error" under the Create account button.
+
+THIS NEEDS A COMMAND RUN BEFORE THE NEXT DEPLOY — see FIX, below.
+
+
+THE CAUSE
+
+`display_name` (improvements.md P2-18) was added to schema.sql's CREATE
+TABLE for `users`. That only ever affects a database created from scratch.
+For a database that already exists — which production is — the migration
+was written as a COMMENT in the same file:
+
+    -- ADDITIVE MIGRATION NOTE (improvements.md P2-18, `display_name`)
+    --   ALTER TABLE users ADD COLUMN display_name TEXT;
+
+Nothing ran it. scripts/migrate-geo.sh is the one script that applies
+additive columns to the live D1, and it listed four ALTERs — stats.country,
+stats.region, stats.tz, users.country — and not that one.
+
+So against the production users table, this INSERT:
+
+    INSERT INTO users (id, username, pw, created, last_seen, country,
+                       display_name) VALUES (?,?,?,?,?,?,?)
+
+threw "no such column: display_name". That is not a UNIQUE violation, so it
+fell through the catch, was rethrown, and became a 500. Every registration,
+every time, since the day display_name shipped.
+
+A comment is not a migration.
+
+
+THE FIX
+
+1. scripts/migrate-geo.sh now applies users.display_name — plus stats.models
+   and stats.achv, which were documented the same way and never listed
+   either (those two are probably already applied by hand on the live
+   database; apply() treats "duplicate column name" as success, so listing
+   them is free and makes the script the actual record of what production
+   needs).
+
+2. PAVEL, RUN THIS BEFORE THE NEXT DEPLOY:
+
+       cd deploy && bash scripts/migrate-geo.sh
+
+   It is safe to re-run. Registration will work the moment it completes —
+   the Worker code was never wrong, the column simply was not there.
+
+3. /api/register now degrades honestly. A missing column returns 503 with
+   the column name and the command that fixes it, instead of a bare 500 that
+   reads to the player as "the game is broken" and tells the operator
+   nothing without going to read the logs. /api/stat already did exactly
+   this, for exactly this reason; registration deserved it more, being the
+   first thing a new player touches.
+
+
+TESTS
+
+New test/schema-migration.test.js. It parses three sources and cross-checks
+them, so this class cannot come back:
+
+  - every column the Worker INSERTs is declared in schema.sql
+  - every ALTER that schema.sql documents in an "ADDITIVE MIGRATION NOTE"
+    is actually applied by migrate-geo.sh — the assertion that would have
+    caught this on the day
+  - users.display_name and users.country pinned by name
+  - and that register turns "no such column" into a 503 naming the fix
+
+Two bugs of my own in that test, both found by running it rather than
+trusting it: `[].slice.call()` on a Set returns [] (Sets have no .length),
+which made the column-extraction silently report nothing; and parsing the
+CREATE TABLE body by LINE misses columns where several are declared on one
+line, which `stats` does ("city TEXT, day INTEGER, shift_no INTEGER, ...").
+It splits on commas at paren-depth zero now.
+
+Full suite clean, 65 files.

@@ -1,0 +1,61 @@
+v0.77.0 — Real inter-city driving routes for the manufacturer-promo transfer
+
+The 15-second transfer animation (startTransfer()/transferTick(), the
+manufacturer-promo car flying in from the previous city) drew a straight
+dashed line lerped between the two cities' raw lat/lon centers. Over open
+water or a lake that line goes exactly where no road goes — Pavel flagged
+a screenshot of the Miami/Tampa/Orlando leg cutting straight through Lake
+Okeechobee.
+
+What changed:
+
+1. New INTERCITY_ROADS const (deadhead.html, right after ROADS_BY_CITY) —
+same flat [lat,lng,lat,lng,...] / alphabetical 'From|To' key convention as
+the existing intra-city ROADS_BY_CITY, but keyed by city id instead of zone
+name, for the 5 fixed legs of the unlock chain (austin<->dallas,
+dallas<->miami, miami<->tampa, tampa<->orlando, orlando<->sf). Ships EMPTY
+({}) — baking it needs the real OSRM network, which this dev sandbox
+cannot reach — so the game must and does work correctly with zero baked
+legs today.
+
+2. intercityPath(a,b) — a thin sibling of roadPath(), same lookup/unpack/
+reverse logic against INTERCITY_ROADS instead of ROADS, with its own cache
+(_intercityPathCache) since these 5 legs never need invalidating on a city
+switch the way ROADS does.
+
+3. startTransfer()/transferTick() now prefer the baked route: if
+intercityPath(prevId, S.city) returns a path, draw it as the FULL polyline
+(lightly dashed, 2,10 instead of 4,7 — still visually distinct from a
+normal trip line) and drive the marker with pathAt() (arc-length-based,
+same convention roadFix() already uses intra-city) instead of a raw lat/lon
+lerp. fitBounds() uses the path's own bounding box when one exists, so a
+route that bows around a coastline doesn't get clipped off-screen. With no
+baked route (today's shipped state), the exact previous dashed-straight-
+line behavior is unchanged — this is a fallback, not a placeholder that
+gets deleted once baking happens.
+
+4. New deploy/scripts/bake-intercity-roads.js — modeled on bake-roads.js
+(same OSRM call, same iterative RDP simplify, same rounding/dedup), but for
+the 5 fixed city-to-city legs, with a coarser default SIMPLIFY_M=300 (vs.
+15 for intra-city routes) since these legs run 100-2,000+ miles and a 15s
+animation doesn't need highway-ramp fidelity at that scale. Supports
+--write, a per-leg filter (two city ids), and --simplify=N. Reads city
+coordinates live off window.DH_ACT1.CITIES via a headless jsdom boot rather
+than retyping them, same as bake-roads.js does for zones/chargers.
+
+5. test/promo-transfer.test.js: 7 new assertions covering intercityPath()
+returning null with INTERCITY_ROADS empty (the shipped state), the forward/
+reversed unpack once a fake leg is seeded via the new setIntercityRoads()
+test hook, pathAt() walking that seeded leg, and startTransfer() wiring
+TRANSFER.path from a baked leg and dropping back to null (the straight-line
+fallback) once the seed is cleared.
+
+Not run here: the actual bake. This sandbox has no outbound network access
+to router.project-osrm.org (confirmed by hand) — baking the 5 real routes
+needs Pavel's own machine. See the terminal commands relayed alongside this
+release.
+
+Changed: deadhead.html (INTERCITY_ROADS, intercityPath(), startTransfer(),
+transferTick(), DH_ACT1 exports, VERSION), deploy/public/index.html (byte-
+identical copy), deploy/scripts/bake-intercity-roads.js (new),
+deploy/test/promo-transfer.test.js.

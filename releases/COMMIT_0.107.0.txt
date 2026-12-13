@@ -1,0 +1,12 @@
+v0.107.0 — superseded within the hour by 0.108.0; see that note
+
+Stub, same reason as COMMIT_0.105.0.txt and COMMIT_0.106.0.txt: the build was at
+this version, and test/version.test.js fails on a version that existed with no
+note.
+
+0.107.0 held seven of the fixes from the session where Pavel deployed the
+prologue and read it on a real screen. Two more arrived before it shipped:
+double-click to enlarge the handset, and Fox forwarding a photograph of the car.
+
+Everything is in releases/COMMIT_0.108.0.txt, which is a superset. Nothing
+shipped at 0.107.0.

@@ -104,6 +104,24 @@ const hidden = src.match(/\.ver\s*\{[^}]*display\s*:\s*none[^}]*\}/g) || [];
 check('no CSS rule hides the version chip', hidden.length === 0,
   'found: ' + hidden.join(' | '));
 
+/* 2026-08-01: same readability bug, different screen. The splash's loading
+   pill (#splash-ver) always showed a build number, but the login/account
+   window (#intro) sat right next to it in the same boot sequence with none
+   at all — the one screen most likely to be screenshotted for a bug report
+   ("what version is this?") had no answer. Guarding all three the same way
+   now: brand, splash, and intro all have to carry a real, VERSION-sourced
+   chip, and none of the three css rules may hide it. */
+check('the splash loading pill carries a #splash-ver element', /id="splash-ver"/.test(src));
+check('#splash-ver is filled from const VERSION, not from a literal',
+  /\$\('splash-ver'\)\.textContent\s*=\s*'v'\+VERSION/.test(src));
+check('the login/account window (#intro) carries an #intro-ver element',
+  /id="intro-ver"/.test(src));
+check('#intro-ver is filled from const VERSION, not from a literal',
+  /\$\('intro-ver'\)\.textContent\s*=\s*'v'\+VERSION/.test(src));
+const hiddenIntroVer = src.match(/\.intro-ver\s*\{[^}]*display\s*:\s*none[^}]*\}/g) || [];
+check('no CSS rule hides the intro-window version chip', hiddenIntroVer.length === 0,
+  'found: ' + hiddenIntroVer.join(' | '));
+
 if (failures) {
   console.error(`\n${failures} version check(s) failed.`);
   process.exit(1);

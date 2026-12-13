@@ -1,0 +1,49 @@
+v0.98.1 — Fix: the Fleet roster got squeezed too
+
+A regression of mine from v0.97.0, caught by Pavel from a screenshot: the
+Fleet roster's table clipped to a single half-visible row, while Rapid
+Network below it sat on a large block of empty space.
+
+
+THE CAUSE
+
+v0.97.0 shrank the top row of `.wing` from 1fr/2fr to .72fr/2.28fr, to hand
+the room to the Offers feed. That was the right change for the RIGHT wing,
+where the top panel is Books — four metric tiles and a cost breakdown, which
+reads fine at its natural height and gains nothing from slack.
+
+But `.wing` styles BOTH wings, and the LEFT wing's top panel is the Fleet
+roster: a list that grows with the fleet, and the one panel on that side
+that wants every row it can get. Shrinking it clipped the roster to the
+point where a two-car fleet showed one car.
+
+
+THE FIX
+
+The two wings are individually addressable now (`#wing-left`,
+`#wing-right`). The shared `.wing` rule is back to a neutral 1fr/2fr, and
+the tightening applies to `#wing-right` alone.
+
+
+TESTS
+
+console-tracks.test.js extended, and deliberately as relationships rather
+than literals so retuning numbers stays free while inverting intent does
+not:
+
+  - the SHARED .wing rule must not be tightened (its first track >= 1fr),
+    with the failure message naming why: the Fleet roster lives there
+  - #wing-right must carry its own tightened rule, giving the stack below
+    it more than twice its own share
+  - both wing ids must actually exist in the markup — a rule targeting an
+    id nothing carries is silently inert, which is its own version of this
+    same bug
+  - and the assumption underneath all of it, pinned: panel-fleet is the
+    left wing's top panel, panel-books the right's. If those ever swap,
+    the scoping above is backwards and this says so.
+
+
+ALSO CONFIRMED
+
+Pavel on the 20x follow zoom shipped in v0.97.0: "this zoom is good for
+20x." No change — camZoomFor(20) stays at z14.

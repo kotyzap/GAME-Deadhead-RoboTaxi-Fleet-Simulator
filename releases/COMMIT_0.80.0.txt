@@ -1,0 +1,51 @@
+v0.80.0 — Zone-chip deadhead tint
+
+The OFFERS panel's zone chips (`#zone-chips`) showed a zone's name and
+on/off state but nothing about how good a dispatch there would actually
+be right now. Added a live green->orange->red tint answering "if a ride
+appeared in this zone this instant, how far would the car that would
+really get dispatched have to deadhead to reach it?" — scaled to each
+city's own geography rather than a fixed km threshold.
+
+`previewDeadhead(zoneLat,zoneLng)` (deadhead.html, just after assign()) is
+a read-only mirror of assign()'s own two-pass car selection — nearest
+idle car first, then busy-car queue-end scoring
+(`c.queue.length*1000+dist(queueEndPoint(c),target)`) — kept in lockstep
+with assign()'s actual guards (state/chQueue/soc via socNeeded()/
+CFG.queueCap/CFG.reserveSoc) so the tint can't lie about what would really
+happen. It never mutates `ride.car`/`c.queue`/`c.state`, unlike assign()
+itself. There's no real ride.km for a hypothetical pickup, so its
+busy-car feasibility check uses a flat `PREVIEW_TRIP_KM=4` placeholder
+instead — close enough for a soc/range guard, which only cares whether a
+car is nearly flat. Returns Infinity when no car in the fleet could take
+the ride at all.
+
+`maxZoneSpan()` is the largest pairwise `dist()` between this city's own
+ZONES centroids (n<=8 zones, so O(n^2) is trivial), cached in
+`_zoneSpanCache` and invalidated in loadCityTables() alongside
+`_roadPathCache.clear()` so a city switch can't leave one city's span
+scaling another's tint.
+
+render() colors the chips in a step deliberately separate from the
+existing `zoneSig` dirty-check that rebuilds `#zone-chips`' innerHTML —
+that guard only trips on a zone's name/on-off change, but the tint has to
+track live car positions/queues every tick. It sets
+`style.background`/`style.borderColor` directly on the existing
+`<button data-zone="i">` nodes (never innerHTML) so it can't disturb the
+click-to-toggle handler or the `.on` class. Skipped while `#zone-chips`
+isn't on screen (`offsetParent`, the same visibility check raySpotEl()
+already uses). Ratio-to-hue: `hue=140-140*ratio` (140=green at ~0
+deadhead, 0=red at this city's own max zone-to-zone span), rendered as a
+soft pastel wash (`hsl(hue,55%,88%)` fill / `hsl(hue,45%,70%)` border) —
+an "off" chip keeps its existing unfilled look so the toggle state stays
+legible, picking up only the hue on its border. No eligible car at all
+(fleet empty, everyone full/out of range) falls back to a neutral gray
+instead of guessing.
+
+New test/zone-chip-tint.test.js: previewDeadhead's idle pick matches a
+manual nearest-idle computation, its busy-car fallback matches manually
+computing `dist(queueEndPoint(c), target)` for the car it should pick,
+Infinity on an empty or all-ineligible fleet, a before/after
+JSON.stringify(S.cars) equality proving zero mutation, and maxZoneSpan()
+returning a sane positive number. Wired into deploy/package.json's test
+chain.

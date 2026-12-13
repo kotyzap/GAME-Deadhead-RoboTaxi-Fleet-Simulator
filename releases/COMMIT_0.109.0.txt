@@ -1,0 +1,221 @@
+v0.109.0 — ten changes from playing the prologue on a real screen
+
+0.104.0's release note said plainly that nobody had seen the prologue render.
+Pavel deployed it and opened it in Chrome; three things were wrong, and one of
+them he improved rather than just reported.
+
+
+"IS THIS PLAYER?"
+
+Paolo's opening line was "Is this {NAME}?" — and playerName() falls back to
+'Player' when the username field is left blank, so the first sentence of the
+game read like a call centre working through a form with a hole in it.
+
+Pavel's replacement is better than a fix: a TIME-OF-DAY greeting. "Good
+morning" / "Good afternoon" / "Good evening. My name is Paolo Cortez."
+
+Three reasons it is the right answer rather than merely a working one:
+  - it never depends on having a name at all;
+  - it is what a courteous stranger actually opens with;
+  - it reads off the SAME wall clock as the office photograph
+    (prologueOfficeArt()), so a player greeted with "Good evening" also gets
+    the dusk skyline, and the two agree without either function knowing about
+    the other.
+
+The name, when there is one, now follows the greeting instead of carrying it.
+
+timeGreeting() deliberately does NOT share thresholds with the artwork:
+afternoon begins at noon, daylight begins at 06:00. They answer different
+questions — "what would a person say" versus "is it light out". Evening runs
+through the small hours, because 02:00 is not morning to anybody awake at it.
+
+THE SAME HOLE WAS IN RAY BEAT 1, on the live site, for every player who
+skipped the name: "You're Player, I'm told." Fixed with a new {ITOLD} token
+that resolves to the entire clause or to nothing. A {NAME} substitution could
+never fix that line, because the fix is to delete a sentence rather than swap
+a word, and only rayFill() knows whether the name is real. New playerNamed()
+is the predicate anything putting the name in somebody's MOUTH should ask
+first — playerName()'s placeholder is correct for a profile chip and wrong in
+dialogue.
+
+
+THE PHONE WAS A STUB AT MESSAGE ONE
+
+With one short bubble the shell collapsed to about 215px and read as a
+notification toast, not as a phone somebody is holding. A handset has a body
+before it has a conversation. min-height:min(72vh,560px) alongside the
+existing max, capped against the viewport so a short laptop window still fits;
+the thread's flex:1 absorbs the empty space until messages fill it.
+
+
+THE POSTER WAS TOO SMALL TO READ
+
+The one image in this game the player is actually meant to READ — nine
+requirements and a "You currently meet 0." — was 260px wide inside a phone
+bubble, cropped 4:3 by object-fit:cover. Illegible.
+
+Tapping it now opens the #photolb shell the finale contract already uses:
+z-index 1300, clears #prologue's 92 with room to spare, one dismiss rule, one
+Escape handler. The delegated handler gains .pro-shot beside .contract rather
+than showPrologue() binding its own — one lightbox beats two, and the existing
+comment explains why delegation was needed in the first place.
+
+Enlarged shots switch to object-fit:contain with no aspect-ratio, because
+cover is right for a thumbnail and wrong for something being read. The bubble
+is the notification; the lightbox is the ad.
+
+
+THE DEADHEAD WORDMARK WAS COVERED
+
+Caused by the min-height above, and caught by Pavel in the same session: "make
+sure the title of the game DEADHEAD in the BG picture is visible same way as
+registration form splash screen."
+
+It is the same requirement the intro already satisfies. .splash-bg uses
+`contain` specifically so DEADHEAD / ROBOTAXI FLEET SIMULATOR is never cropped
+(see its own note), and .intro-frame sits below that band. Giving the phone a
+floor grew it up over the title.
+
+Fixed by reserving the band and BOTTOM-aligning the stage instead of centring
+it: place-items:end with a top padding sized in vh, so the reserve tracks the
+artwork — which is itself letterboxed to the viewport height. A fixed pixel
+offset would drift the moment the contain fit changed.
+
+The short-landscape tier (max-height:620px) shrinks the reserve rather than
+dropping it, and the phone's min-height goes to 0 there — that tier is the one
+place where there is genuinely not room for both, and the title wins.
+
+
+THE LAYOFF LINE NAMES THE CAUSE
+
+"He told me about the job. The whole department, and a model doing it cheaper by
+the Monday." -> "the job layoffs", "a new AI model", and a paragraph break
+before "I am sorry."
+
+Both word changes earn themselves. storyplan.md §2 has Paolo looking
+specifically for people who lost their jobs to AI, and this was the one line
+carrying that fact while leaving it implicit — "a model" could as easily have
+been a car, in a game full of them. The break moves the apology onto its own
+line, which is how someone actually sends it.
+
+
+THE FATHER HAS A NAME: FOX
+
+Pavel: 'Your father Fox gave me your number'. Written as "Your father, Fox, gave
+me this number" — appositive commas, because without them English reads it as a
+restrictive phrase (as if you had several fathers and this is the Fox one).
+
+Small change, real effect: an unnamed father is a plot device and a named one is
+a person Paolo knows. It also makes the introduction concrete — Paolo is not
+citing "a reference", he is citing Fox.
+
+
+"SKIP" BECAME "DECLINE", AND MOVED INSIDE THE PHONE
+
+Pavel: "Add blue read and next to it 'decline' as it is now skip."
+
+The rename is what justified the move, and it is worth spelling out because
+0.104.0's own comment argued the opposite: Skip was the player talking to the
+GAME — a cutscene control — so it belonged outside the handset, floating under
+it as a quiet text button. "Decline" is the player talking to PAOLO. Declining
+a stranger's messages is a thing you do on a phone, in the fiction. So it now
+sits in the phone's own footer beside Read.
+
+It also quietly rehearses storyplan.md §3.2's real fork, where declining him is
+the entire choice.
+
+Read keeps the accent fill and takes the remaining width; Decline is sized to
+its label rather than given an equal half — equal halves would read as a 50/50
+decision, and this is not one yet. §3.2 is where two answers genuinely weigh
+the same.
+
+.pro-skip's CSS went with the element rather than being left as a ghost rule.
+
+
+DOUBLE-CLICK BLOWS THE HANDSET UP
+
+Pavel: "double click must increase the size to the full screen phone mockup
+display." At 380px wide the bubbles are 12.5px and the poster thumbnail is about
+260px — fine as a glance, mean to anyone reading it on a 4K panel or through
+reading glasses.
+
+A CLASS ON THE CONTAINER (#prologue.pro-max), not on the phone, because the
+wordmark reserve is #prologue's padding and has to relax in the same moment; one
+class on one ancestor stops those two facts drifting apart.
+
+Everything scales together — bubble text, header, avatar, buttons, image width —
+because a shell that grew while keeping 12.5px type looks like a stretched
+screenshot, not a bigger phone.
+
+The gesture deliberately EXCLUDES photographs: those already own a single-click
+gesture (the #photolb lightbox), and a dblclick there would fire it first and
+fight it. Clean division — images have the lightbox, the handset has the zoom.
+Guarded rather than assumed, since the two overlap on exactly one element. The
+class is cleared on open and on finish so no run inherits another's zoom.
+
+
+FOX FORWARDS A PHOTO OF THE CAR
+
+Pavel: "Add a photo of the car as father Fox send it to Paolo if it is
+eligible." A new `car:` beat type, right after Paolo mentions the car.
+
+The framing does real work. Fox sending Paolo a picture of his son's car is HOW
+the introduction happened — it explains why a man who has never met you already
+knows you own an eligible vehicle, and it puts the father on stage for one beat
+without giving him dialogue. It also means the car the player registers thirty
+seconds later in the garage is one they have already been shown.
+
+Read through PHOTO_FOR['saloon'] — the same source ownCardHtml() reaches via
+artHtml() — so the forwarded photograph can never drift from the card offering
+that car for $0. Rendered .wide, because the car renders are 5:2 press shots and
+a 4:3 crop would cut the car in half.
+
+
+THE STATUS BAR CARRIES REAL WEATHER
+
+Pavel: "phone top bar is super. Add real time weather to the right side like it
+will be in the game. Dont forget about F for US. User can change it later."
+
+Reads the SAME WX object and the SAME uTemp() the game's own status bar and map
+header use, so the phone agrees with the console the player is about to be handed
+rather than inventing a second version of the truth. It also means Fahrenheit
+costs nothing: WX.temp holds Celsius, uTemp() converts on uImp(), and
+defaultUnits() already picks imperial for US locales — so a US player sees °F on
+the phone and can flip the whole game to metric in the Gear menu afterwards,
+exactly as Pavel asked.
+
+Sits left of the signal bars, the way a real status bar orders it, and slightly
+brighter than the rest of the chrome because it is information rather than
+decoration.
+
+BLANK, NEVER A DASH. The rest of the game prints "—°C" when the fetch has not
+landed, which is right for a dashboard that must admit it is stale. This is set
+dressing on a prop phone: a status bar showing a dash reads as a broken handset,
+so it stays empty until there is a real number.
+
+The clock interval dropped from 20s to 5s. Weather rides the same tick rather
+than getting its own timer — fetchWeather() already refreshes WX every 15
+minutes, so this only has to READ it — but 20s is too slow to catch a value
+arriving from a network call that was already in flight when the overlay opened.
+
+
+TESTS
+
+prologue.test.js grows to 84 checks: all six greeting boundaries, the
+placeholder name never reaching Paolo's mouth via either route, {ITOLD}
+collapsing to nothing, RAY beat 1 no longer holding a bare {NAME}, the
+min-height, and the lightbox wiring.
+
+
+FILES
+
+  deadhead.html                  timeGreeting(), playerNamed(), {ITOLD} in
+                                 rayFill, RAY beat 1, prologue beat 1,
+                                 .pro-phone min-height, .pro-shot zoom +
+                                 #photolb rules, delegated handler selector,
+                                 #prologue place-items:end + vh reserve,
+                                 Fox, pro-decline replacing pro-skip,
+                                 .pro-max + toggleBig(), the car: beat type,
+                                 #pro-wx + .pro-wx, paintClock() reading WX
+  deploy/public/index.html       mirrored (parity checked)
+  deploy/test/prologue.test.js   extended

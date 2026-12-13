@@ -150,7 +150,9 @@ function loadableScript(html) {
     target2.car === d1.id, `got ${target2.car}`);
 
   // ==== 2. decline grace window =============================================
-  fresh();
+  // Each section gets one idle car: since 0.124.3 an offer NO car could serve
+  // is walked back regardless (section 3), which would mask what these test.
+  fresh(); A.acquire('cab', 'buy');
   const p = A.platform('zipp');
   const offeredBefore = p.offered;
   // Build a real offer through spawnRides() so it carries leftInit correctly.
@@ -174,7 +176,7 @@ function loadableScript(html) {
     `${beforeSnap} -> ${A.platform(o.plat).offered}`);
 
   // Considered decline: past the grace window.
-  fresh();
+  fresh(); A.acquire('cab', 'buy');
   guard = 0;
   while (S.offers.length === 0 && guard++ < 500) A.spawnRides(5);
   const o2 = S.offers[0];
@@ -187,7 +189,7 @@ function loadableScript(html) {
 
   // An unattended timeout (silent=true) must NOT get the grace exemption
   // logic at all — it goes through the S.d.unserved branch untouched.
-  fresh();
+  fresh(); A.acquire('cab', 'buy');
   guard = 0;
   while (S.offers.length === 0 && guard++ < 500) A.spawnRides(5);
   const o3 = S.offers[0];
@@ -199,6 +201,34 @@ function loadableScript(html) {
     S.d.unserved === unservedBefore + 1);
   check('...and does not touch offered at all (grace only applies to a player decline)',
     A.platform(o3.plat).offered === offeredBeforeTimeout);
+
+  // ==== 3. offers no car could serve don't count against acceptRate ========
+  // 0.124.3: a 2-car fleet sank to 40-50% acceptance from "no car free"
+  // timeouts alone. An offer pickCar() can't place was never the player's
+  // choice, so it is walked back out of offered — once, never twice.
+  function noCarOffer() {
+    fresh();                       // empty fleet: pickCar() returns null
+    let g = 0;
+    while (S.offers.length === 0 && g++ < 500) A.spawnRides(5);
+    const x = S.offers[0];
+    check('setup: no car can serve it', A.pickCar(x) === null);
+    return x;
+  }
+  let n = noCarOffer(), nOff = A.platform(n.plat).offered, nUns = S.d.unserved;
+  n.left = -1; A.declineOffer(n.id, true);
+  check('an unservable offer timing out is walked back out of offered',
+    A.platform(n.plat).offered === nOff - 1, `${nOff} -> ${A.platform(n.plat).offered}`);
+  check('...but is still counted as unserved demand', S.d.unserved === nUns + 1);
+
+  n = noCarOffer(); nOff = A.platform(n.plat).offered;
+  n.left = n.leftInit - (A.CFG.declineGraceSec + 5); A.declineOffer(n.id, false);
+  check('a considered decline of an unservable offer is free too',
+    A.platform(n.plat).offered === nOff - 1, `${nOff} -> ${A.platform(n.plat).offered}`);
+
+  n = noCarOffer(); nOff = A.platform(n.plat).offered;
+  n.left = n.leftInit - 1; A.declineOffer(n.id, false);
+  check('a snap decline of an unservable offer is walked back ONCE, not twice',
+    A.platform(n.plat).offered === nOff - 1, `${nOff} -> ${A.platform(n.plat).offered}`);
 
   console.log(failures === 0
     ? 'All smart-dispatch checks passed.'

@@ -1,0 +1,27 @@
+v0.76.0 — Roster CTA rename + city-tone wash on the empty Fleet Roster
+
+Two small UI tweaks, both scoped to the Fleet Roster panel (#panel-fleet).
+
+1. The roster's empty-fleet Buy button now reads "Buy or Rent Robotaxi"
+Previously "Choose a vehicle" (rendered by render(), $('buy').textContent).
+Left the garage MODAL's own title (#garage-title, set by renderGarage())
+untouched — it is a separate element with its own toggle between "Choose a
+vehicle"/"Add a vehicle" and was never asked to change.
+
+2. The empty roster card is now tinted with the current city's tone
+instead of sitting flat grey/white. #panel-fleet gets a new 'roster-empty'
+class (toggled in render() alongside the existing #buy.pri toggle, both
+keyed off S.cars.length===0), which layers a rgba(var(--accent-rgb),.09)
+wash under the panel's existing var(--glass) background — the same
+gradient-with-one-colour-twice trick .p-head already uses to tint under
+glass rather than replace it, and the same .09 opacity already established
+by .card-acts button.avail's wash in the garage. --accent-rgb is the LIVE
+per-city custom property applyCityTone() writes onto <html> on every
+render/theme change, so this follows the city automatically — Miami's
+roster reads pink, Dallas orange, SF blue — with no new color literals and
+no new per-city branching.
+
+Changed: render() (two new/edited lines), CSS (#panel-fleet.roster-empty).
+Left alone: #garage-title / renderGarage(), STAGES[].what and the objective
+line's "Choose a vehicle" text (both describe the tutorial step, not the
+button, and were out of scope).

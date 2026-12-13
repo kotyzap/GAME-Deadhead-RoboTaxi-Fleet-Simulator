@@ -1,0 +1,117 @@
+v0.122.0 — mobile/PC optimization pass (improve01210.md)
+
+CONTEXT
+
+Static code review (improve01210.md, 2026-08-01) audited deadhead.html for
+mobile/PC parity and internal consistency. Most of the codebase was already
+in good shape (nearly everything from improvements.md v0.69.0 verified
+fixed); this release applies the review's own findings, batches A-D.
+
+PERF — main loop / render()
+
+- The main setInterval tick ran render()/drawMap() even while the tab was
+  hidden — the only piece of the tick that didn't already respect
+  document.hidden (wx canvas, recenter heartbeat, and the weather poll all
+  did). step() still runs while hidden so sim time keeps moving; the paint
+  is skipped and a single render()/drawMap() now fires on visibilitychange
+  back to visible so the view is never stale.
+- render()'s zcEl.offsetParent read forced a synchronous reflow on every
+  call (~5x/second) right after that frame's own DOM writes. Cached for up
+  to 1 second (_offersVisCache) — panel visibility only changes on a
+  deliberate user action, never mid-tick.
+- The incidents list built its full HTML string every tick and only
+  afterward checked incSig to decide whether to use it. Signature is now
+  computed first, matching every other guarded list in render().
+- .dots i, the charge-pill label, and the sell-button label were
+  re-queried from the DOM every render() tick despite being static markup —
+  now cached once (_dotsEls/_cb2El/_cbLEl/_sbEl/_sbLEl).
+- The three separate "highest-net offer" sorts (render()'s CTA, Accept
+  click, Decline click) are now one shared bestOffer() helper — also closes
+  a narrow window where a click handler's fresh sort could disagree with
+  what the CTA was showing an instant earlier.
+- noFeedTick() assumed a constant CFG.tickMs between ticks; now measures
+  the real elapsed time via performance.now(), so the "10 real seconds"
+  nudge stays accurate under background timer throttling.
+
+PERF — map/canvas
+
+- drawMap() re-ran getElement()/querySelector('.dh-cpbody') for every car
+  on every tick. The element refs are now cached on the marker
+  (m._elRef/_rotEl/_bodyEl) after first found; the fill colour and the
+  ".on" class are only written when the underlying value actually changed,
+  and setTooltipContent() is skipped unless state or the rounded
+  (displayed) SoC changed.
+- The cloud-cover overlay called createRadialGradient() x3 on every rAF
+  frame (up to 60/sec) to redraw three blobs that only move via a 40-SECOND
+  drift cycle. The gradient geometry is now baked to an offscreen canvas
+  and redrawn onto the real canvas with drawImage() every frame (cheap);
+  the expensive re-bake happens at most 10x/second or on a canvas-size/
+  storm-colour change. globalAlpha is still applied fresh every frame, so
+  the cloud-cover ramp is exactly as smooth as before.
+
+MOBILE/CONSISTENCY (CSS)
+
+- .t-side's console-rail divider used a literal #E6E8EB instead of
+  var(--card-div) — painted a bright light-grey hairline down the dark
+  in-car card at night. Tokenised.
+- #ray, .rep, #city-pop, and .t-live used bare vh for their max-height with
+  no svh fallback (unlike other overlays in the file) — could exceed the
+  visible iOS viewport with the browser chrome shown. All four now pair
+  vh with an svh follow-up declaration.
+- .panel:hover, .card:hover, and .intro-video-play:hover applied a
+  translateY/scale transform with no (hover:hover) gate. On iOS the hover
+  state sticks after a tap, and toggling transform on a backdrop-filter
+  surface forces a recomposite on exactly the device class already
+  documented as fragile for that (the theme-toggle freeze fix). The
+  transform half of each rule is now gated behind
+  @media (hover:hover) and (pointer:fine); the colour/shadow half still
+  applies everywhere.
+- .ihelp tooltips only showed on hover/focus, which never fires from an
+  iOS tap (buttons don't take focus on tap). Added an explicit tap toggle
+  (show if hidden, hide if the same button is tapped again). The 30px
+  touch-sized .ihelp also only applied inside the <=1499px tier; a coarse
+  pointer wider than that (iPad Pro on an external display, a touch
+  desktop) never got it — now gated on @media (pointer:coarse) instead of
+  viewport width.
+- Sub-40px touch targets at the phone tier (topbar ghost/seg buttons, the
+  danger-zone delete button, the trophy-panel close button, the dodge
+  overlay's close/back buttons, the recenter/follow map pills) bumped to
+  ~36-40px, scoped to @media (max-width:760px) only — desktop/tablet
+  chrome is untouched.
+- .dodge-pad button (the core dodge-game input), #dh-recenter, #dh-follow,
+  and .t-app now carry touch-action:manipulation plus the tap-highlight/
+  user-select hardening already used elsewhere, so fast repeat-tapping
+  can't be escalated into text selection or dwell-zoom on iOS.
+- Landscape phones (iPhone Pro Max etc., ~901-1499px wide but under 500px
+  tall) fell into the two-column tablet layout (fixed 440px wing beside a
+  squeezed console) instead of stacking — added
+  @media (max-height:500px) and (max-width:1000px) repeating the existing
+  stacking rules, keyed on height rather than width.
+- Mobile blur budget: --blur is now redeclared to 16px (down from 34px)
+  inside the existing @media (max-width:760px) block only — scoped to the
+  breakpoint, not to a theme flip, so it cannot reintroduce the iPhone
+  Safari freeze the shared --blur/--sat value was built to avoid.
+- Deleted a dead 1199px-tier rule (.topbar .ghost>span{display:inline})
+  that could never win against the 1499px tier's higher-specificity
+  :not() selector — confirmed dead by the file's own prior comment.
+
+NOT CHANGED (documented, no action needed)
+
+- Safe-area insets (env()) are still absent. Currently correct: the
+  viewport meta has no viewport-fit=cover, so iOS insets the layout
+  viewport itself. Revisit if/when a home-screen (standalone display)
+  mode ships.
+
+TESTS
+
+npm test — full suite green, including version.test.js and
+theme-toggle-perf.test.js (re-verified --blur/--sat are still declared
+exactly once at :root and never redeclared in the night block; the new
+mobile-only --blur redeclare lives in the width media query, not the
+theme one). check-parity clean.
+
+FILES
+
+  deadhead.html               all changes above; VERSION 0.122.0
+  deploy/public/index.html    mirrored (parity checked)
+  improve01210.md             source review this release implements

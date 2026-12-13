@@ -1,0 +1,54 @@
+v0.88.0 — Fix: deleting one save didn't delete the others; add a real "Reset everything"
+
+Pavel's bug report, from the Saved-fleets screenshot: deleting the Auto slot
+left other cities' saves behind, and there was no way to wipe the whole
+game and start completely over.
+
+
+THE BUG
+
+Each city keeps its own autosave key — `physKey()` rewrites the logical
+'auto' key to 'auto:<city>' per city (austin/dallas/miami/tampa/orlando/sf)
+— so the Auto row in the Saved-fleets modal only ever represents the
+CURRENT city. Deleting it deletes exactly one physical key; every other
+city's autosave, plus the account-wide `progress`/`profile`/`history`
+records, are untouched. That is by design for per-city saves, but it meant
+there was no visible "start over completely" option — a full wipe existed
+in the code (`doAccountReset()` in cloud.js, plumbed through to a real
+`DELETE /api/account/reset` + `LocalStore.wipe()`) but the only button wired
+to it, `#acct-status-reset`, lived inside `#acct-status`, which only renders
+once the player is signed in. A guest — or anyone who hadn't made an
+account — had no way to reach it at all.
+
+
+THE FIX
+
+Moved the reset action out from behind the sign-in gate: `#sv-reset-all`, a
+new always-visible danger row in the Saved-fleets modal, wired to the exact
+same `doAccountReset()` function — no new reset mechanism, just a door to
+the one that already existed. That function already had the right shape for
+a guest (`if (signedIn) { ...server DELETE... }`, skipped otherwise), so no
+logic changed there beyond splitting the confirm() message in two: a
+signed-in player is told their cloud save and session both go; a guest is
+told only what's actually true for them (no "and signs you out" lie for
+someone who was never signed in).
+
+`#acct-status` itself is now just "Signed in as X · Sign out" — the reset
+button and its divider moved to the new `#sv-danger` block, which sits below
+the manual slots regardless of sign-in state.
+
+
+TESTS
+
+Rewrote test/account-reset-client.test.js's fixture markup to match (button
+moved to #sv-reset-all, outside #acct-status) and added a fourth scenario —
+a signed-out guest clicking Reset: confirms it's asked, confirms NO server
+DELETE fires (there's no account to erase), and confirms the local wipe and
+reload both still happen. 29 assertions total (up from 21). Full 53-file
+suite re-run clean.
+
+
+NEXT
+
+northstarplan.md §8, unchanged: the per-city promo car tied to a met
+competency (§4a), and — not optional — the San Francisco rework (§7).

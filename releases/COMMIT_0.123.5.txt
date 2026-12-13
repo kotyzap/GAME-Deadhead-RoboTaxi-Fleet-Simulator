@@ -1,0 +1,45 @@
+v0.123.5 — garage cards: photo + CTA share the top row on mobile
+
+BUG
+
+Pavel, mobile screenshot: "In the garage, you dont see CTA on the car." A
+catalogue card is photo (5:2 aspect, ~136px) → seven spec rows (battery,
+range, charge time, seats, efficiency, energy, fixed cost) → a note → the
+Buy/Finance/Rent buttons — 450px+ of vertical content before the actual
+decision. On a phone that put the buttons below the fold; most players
+never scrolled that far. Follow-up: "what about moving available CTA next
+to smaller photo - on mobile?"
+
+FIX
+
+Below 760px, .card becomes a 2-column CSS grid: a shrunk, square-ish photo
+on the left and the Buy/Finance/Rent buttons on the right, same row — via
+grid-template-areas ("art acts" / "spec spec" / "note note"). The spec rows
+and note drop to their own full-width row below, still reachable, but no
+longer gating the buttons. Only the grid AREAS changed — cardHtml()'s and
+ownCardHtml()'s markup order (art, spec, note, acts) is untouched, so this
+is CSS-only.
+
+The photo's overlaid badge/"in your fleet"/name+tag text got smaller font
+sizes and tighter insets to fit the narrower box; card-art dropped its
+fixed 5:2 aspect-ratio at this breakpoint (min-height:96px instead) so it
+can stretch to match whatever height the button stack next to it needs.
+
+Applies to every .card user uniformly (the regular catalogue cards, the
+zero-price "your car" opener, and the manufacturer/competency promo cards)
+since they all share the same art/spec/note/acts structure — none of them
+needed a special case.
+
+TESTS
+
+No test asserted the DOM order or the removed aspect-ratio/margin values
+this touches — opening-fleet.test.js, own-car.test.js, comp-promo.test.js,
+and rebrand.test.js all read markup/class presence, not layout, and stayed
+green. Full suite green (74 files, 5 chunks). check-parity clean.
+
+FILES
+
+  deadhead.html               new @media(max-width:760px) grid rule for
+                              .card/.card-art/.card-acts/.spec/.card-note;
+                              VERSION 0.123.5
+  deploy/public/index.html    mirrored (parity checked)

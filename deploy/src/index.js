@@ -105,6 +105,13 @@ const LB_MAX_NET = 50000;       // 18h demand window x a huge fleet is < 30k gro
 const LB_MAX_NET_PER_H = 5000;
 const LB_TOP_N = 5;
 const LB_CACHE_S = 60;
+/* improve01236 #6: the live board was three rows of "testuser". Accounts
+   named here never appear on the public board (their stats rows stay in
+   D1 for the admin funnel). Lower-cased compare, exact match. To purge the
+   rows themselves instead: wrangler d1 execute deadhead-db --remote
+   --command "DELETE FROM stats WHERE user_id IN (SELECT id FROM users
+   WHERE lower(username) IN ('testuser'))". */
+const LB_EXCLUDE_USERS = ['testuser'];
 
 const SESSION_DAYS = 30;
 const MAX_FAILS = 8;                 // then a cooldown
@@ -602,6 +609,37 @@ function lbPlausible() {
       AND s.miles IS NOT NULL AND s.miles > 0`;
 }
 
+/* improve01236 #6: the whole board query, in one place so leaderboard.test.js
+   runs the REAL statement against sqlite instead of a hand copy. Two windows,
+   not one: the inner ROW_NUMBER keeps each player's single best shift per
+   city (PARTITION BY city, user_id); the outer one ranks those — so the
+   board is "best players", never one account holding every slot. Accounts
+   in LB_EXCLUDE_USERS are filtered before either window. */
+function lbSql() {
+  const excl = LB_EXCLUDE_USERS
+    .map((n) => "'" + n.toLowerCase().replace(/'/g, "''") + "'").join(',');
+  return `SELECT city, username, net, ts, rides, worked_h AS workedH FROM (
+     SELECT city, username, net, ts, rides, worked_h,
+            ROW_NUMBER() OVER (
+              PARTITION BY city ORDER BY net DESC, ts ASC
+            ) AS rn
+       FROM (
+         SELECT s.city AS city, COALESCE(u.display_name, u.username) AS username, s.net AS net,
+                s.ts AS ts, s.rides AS rides, s.worked_h AS worked_h,
+                ROW_NUMBER() OVER (
+                  PARTITION BY s.city, s.user_id ORDER BY s.net DESC, s.ts ASC
+                ) AS urn
+           FROM stats s
+           JOIN users u ON u.id = s.user_id
+          WHERE ${lbPlausible()}
+            AND lower(u.username) NOT IN (${excl})
+       )
+      WHERE urn = 1
+   )
+   WHERE rn <= ${LB_TOP_N}
+   ORDER BY city, net DESC`;
+}
+
 /* ---------------- routes ---------------- */
 async function handleApi(request, env, url, ctx) {
   const p = url.pathname;
@@ -642,20 +680,7 @@ async function handleApi(request, env, url, ctx) {
        from before this migration, or an account that never set one. The
        JSON key stays `username` below (the client just displays whatever
        string is in it — renaming the key would be churn with no benefit). */
-    const { results } = await env.DB.prepare(
-      `SELECT city, username, net, ts, rides, worked_h AS workedH FROM (
-         SELECT s.city AS city, COALESCE(u.display_name, u.username) AS username, s.net AS net,
-                s.ts AS ts, s.rides AS rides, s.worked_h AS worked_h,
-                ROW_NUMBER() OVER (
-                  PARTITION BY s.city ORDER BY s.net DESC, s.ts ASC
-                ) AS rn
-           FROM stats s
-           JOIN users u ON u.id = s.user_id
-          WHERE ${lbPlausible()}
-       )
-       WHERE rn <= ${LB_TOP_N}
-       ORDER BY city, net DESC`
-    ).all();
+    const { results } = await env.DB.prepare(lbSql()).all();
 
     /* Grouped server-side so the client renders a map rather than
        re-deriving one, and so the city list on the board is whatever the
@@ -718,10 +743,28 @@ async function handleApi(request, env, url, ctx) {
       ).bind(id, username, await hashAuthKey(body.authKey), now(), now(),
              edgeGeo(request).country, displayName).run();
     } catch (err) {
+      const msg = String(err && err.message);
       // UNIQUE violation: another request registered this username between
       // the SELECT above and this INSERT.
-      if (/UNIQUE/i.test(String(err && err.message))) {
+      if (/UNIQUE/i.test(msg)) {
         return bad('that username is already taken', 409);
+      }
+      /* AN UNMIGRATED DATABASE MUST NOT LOOK LIKE A BROKEN GAME.
+         This endpoint returned a bare 500 for the whole of 2026-07-31,
+         because the live users table predated the display_name column and
+         nothing had ever ALTERed it in — schema.sql documented the
+         migration in a comment and migrate-geo.sh did not run it (it does
+         now). The player saw "server error" under the Create account
+         button and had no way to know what it meant, and neither did the
+         logs without going and reading them.
+         /api/stat already had exactly this treatment for the same reason
+         (a 503 naming the fix); registration deserved it more, since it is
+         the very first thing a new player touches. Same shape: say what is
+         wrong, name the command that fixes it, and use 503 — the service
+         is misconfigured, not the request malformed. */
+      if (/no such column/i.test(msg)) {
+        return bad('the database is missing a column this build writes — ' +
+          'run `bash scripts/migrate-geo.sh` in deploy/, then redeploy (' + msg + ')', 503);
       }
       throw err;
     }

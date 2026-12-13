@@ -429,9 +429,19 @@ async function run(file) {
     S.shiftNo = 1; S.onClock = true;
     return A.cityUnlocked('dallas') === false;
   });
+  // improve01236 #10: in the FIRST city a shift only counts once it is a real
+  // one — CFG.realShiftSec on the clock or CFG.realShiftRides rides. A
+  // six-minute, one-ride Austin shift used to light Dallas up mid-tutorial.
+  check('a short first shift does NOT unlock Dallas', () => {
+    S.city = 'austin';
+    S.shiftNo = 1; S.onClock = false;
+    S.workedSec = 360; S.d.done = 1;
+    return A.cityUnlocked('dallas') === false;
+  });
   check('clocking off the first shift unlocks Dallas', () => {
     S.city = 'austin';
     S.shiftNo = 1; S.onClock = false;
+    S.workedSec = A.CFG.realShiftSec;
     return A.cityUnlocked('dallas') === true;
   });
   // Once earned it must stay earned. gateMet('shift1') goes false again the
@@ -477,7 +487,7 @@ async function run(file) {
   // invariant is now asserted rather than eyeballed: EVERY city renders a whole
   // card, locked or not, and no scroller is involved.
   // [data-city], not just .citytab: the strip also renders permanently-locked
-  // "coming soon" cards for PLANNED_CITIES (Phoenix, Las Vegas), which are a
+  // "coming soon" cards for PLANNED_CITIES (New York, Las Vegas), which are a
   // graphic mockup with no CITIES entry, no tone, and no gate — every check
   // below reads A.CITIES[id], so they must never appear in this list.
   const cards = () => [].slice.call(
@@ -489,10 +499,16 @@ async function run(file) {
     A.renderCityTabs();
     return cards().length === A.cityList().length;
   });
-  // Phoenix and Las Vegas: a graphic mockup, not a scenario (Pavel: "just a
+  // New York and Las Vegas: a graphic mockup, not a scenario (Pavel: "just a
   // graphic mockup button" — no CITIES entry, no zones, no economy). Two
   // permanently-locked cards after the real ones, each opening a single
   // Paolo line instead of the usual gate hint.
+  //
+  // 2026-08-01: the slot that used to be Phoenix is now New York (Pavel's
+  // call) — Paolo's own city, moved here so it sits immediately after San
+  // Francisco, the last real tab, exactly where Phoenix rendered before.
+  // Nothing about the render path changed, so these checks are unchanged
+  // apart from the id and the string they look for.
   check('the two planned cities render as permanently-locked cards', () => {
     const planned = [].slice.call(
       w.document.getElementById('citytabs').querySelectorAll('.citytab[data-planned]'));
@@ -501,15 +517,21 @@ async function run(file) {
                                  !!b.querySelector('.lk') && !b.dataset.city);
   });
   check('a planned city never appears in cityList() or CITIES', () =>
-    ['phx', 'lv'].every((id) =>
+    ['nyc', 'lv'].every((id) =>
       A.cityList().indexOf(id) < 0 && !A.CITIES[id]));
+  check('New York is the first planned tab, immediately after San Francisco', () => {
+    const planned = [].slice.call(
+      w.document.getElementById('citytabs').querySelectorAll('.citytab[data-planned]'));
+    return planned[0] && planned[0].dataset.planned === 'nyc' &&
+           planned[0].textContent.indexOf('New York') >= 0;
+  });
   check('clicking a planned card shows a Paolo line and no other card reacts', () => {
     const planned = w.document.getElementById('citytabs')
-      .querySelector('.citytab[data-planned="phx"]');
+      .querySelector('.citytab[data-planned="nyc"]');
     planned.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
     const lm = w.document.getElementById('lockmsg');
-    return !!lm && lm.hidden === false && lm.textContent.indexOf('Phoenix') >= 0 &&
-           lm.querySelectorAll('.bubble').length === 1 && S.city !== 'phx';
+    return !!lm && lm.hidden === false && lm.textContent.indexOf('New York') >= 0 &&
+           lm.querySelectorAll('.bubble').length === 1 && S.city !== 'nyc';
   });
   // aria-disabled, never `disabled`: a locked card has to stay clickable and
   // focusable so it can explain itself when asked (see the Paolo checks below).
@@ -714,13 +736,23 @@ async function run(file) {
   // too — brand got a whole line to itself, with the city strip on the
   // line below it. Now .citypick (the dropdown that replaced the strip at
   // every width, not just here — see the RETIRED note on .citytabs) shares
-  // THAT SAME row with the brand instead, pushed to the far edge via
-  // margin-left:auto, which is only what makes the merge possible: .brand
-  // must NOT claim the full line anywhere any more, full stop.
+  // THAT SAME row with the brand instead: .brand must NOT claim the full
+  // line anywhere any more, full stop.
+  //
+  // UPDATED 2026-08-01 (v0.123.4): Pavel asked for the city picker to sit
+  // next to the version chip rather than pinned to the row's far edge, and
+  // for the Exit/Settings icons (previously stranded alone on their own
+  // fourth topbar row) to move up onto this same row instead. citypick's
+  // margin-left:auto was dropped (now margin-left:0, right after brand),
+  // and #tb-info-icons — the new home layoutTopbarIcons() reparents
+  // Exit/Settings into on phones — inherited the margin-left:auto that
+  // used to belong to citypick. The row-sharing invariant is unchanged;
+  // only which element claims the far edge did.
   check('the brand no longer claims a full line anywhere — it shares row 1 with the city picker', () => {
     const css = fs.readFileSync(file, 'utf8');
     return !/\.brand\{flex:1 0 100%/.test(css) &&
-           /@media \(max-width:760px\)\{[\s\S]*?\.citypick\{margin-left:auto\}/.test(css);
+           /@media \(max-width:760px\)\{[\s\S]*?\.citypick\{margin-left:0\}/.test(css) &&
+           /@media \(max-width:760px\)\{[\s\S]*?\.tb-info-icons\{margin-left:auto/.test(css);
   });
   // (The --coffee-w reservation check that lived here through 0.51.1 and 0.52.x
   // is gone: Coffee moved into the settings popover in 0.53.0 and the whole
@@ -1002,14 +1034,18 @@ async function run(file) {
            el.querySelector('.col').tagName === 'DIV';
   });
   // One message style for Paolo everywhere: the bubble rules are shared between
-  // the card and the locked-city reply rather than copied, so he cannot drift
-  // between surfaces. Asserted on the source because jsdom applies no CSS.
+  // the card, the locked-city reply and (v0.94.0) the Messages thread rather
+  // than copied, so he cannot drift between surfaces. Asserted on the source
+  // because jsdom applies no CSS.
+  // The thread was ADDED to these same selector lists rather than given its own
+  // copy of the values — which is the whole point of the rule, so the third
+  // surface is asserted here too. A future surface should extend these again.
   check('Paolo looks the same on every surface', () => {
     const css = fs.readFileSync(file, 'utf8');
-    return /#ray \.bubble,#lockmsg \.bubble\{display:block;/.test(css) &&
-           /#ray \.avatar,#lockmsg \.avatar\{/.test(css) &&
+    return /#ray \.bubble,#lockmsg \.bubble,#msg-list \.bubble\{display:block;/.test(css) &&
+           /#ray \.avatar,#lockmsg \.avatar,#msg-list \.avatar\{/.test(css) &&
            /#ray \.who,#lockmsg \.who\{/.test(css) &&
-           /html\[data-theme="night"\] #ray \.bubble,\s*html\[data-theme="night"\] #lockmsg \.bubble\{/.test(css);
+           /html\[data-theme="night"\] #ray \.bubble,\s*html\[data-theme="night"\] #lockmsg \.bubble,\s*html\[data-theme="night"\] #msg-list \.bubble\{/.test(css);
   });
   check('every locked city has something to say', () => A.cityList().every((id) => {
     const line = A.cityLockLine(id);
@@ -1039,10 +1075,15 @@ async function run(file) {
   // the click has to be given a tick before the result is read. In jsdom there
   // is no IndexedDB, which means this also exercises the storage-failure branch:
   // the right end state is a fresh run in the new city, not a half-switch.
+  // 2026-08-01: switchCity() no longer uses window.confirm() — it opens the
+  // same Paolo rayConfirm() card as every other decision — so the tab click
+  // only OPENS the card; the switch itself waits for a real #ray-go click,
+  // same as a player would do.
   A.PROG().unlocked = { austin: true, dallas: true, miami: true,
     tampa: true, orlando: true };
   S.city = 'austin'; A.loadCityTables(); A.renderCityTabs();
   cards().filter((b) => b.getAttribute('data-city') === 'miami')[0].click();
+  w.document.getElementById('ray-go').click();
   await new Promise((r) => setTimeout(r, 120));
   check('an unlocked card still switches city', () => S.city === 'miami');
   check('the reply is not left on screen after a switch',
@@ -1099,6 +1140,9 @@ async function run(file) {
   const openedOnClick = !popBeforeClick.hidden;
   const austinRow = popBeforeClick.querySelector('.citytab[data-city="austin"]');
   if (austinRow) austinRow.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  // 2026-08-01: same rayConfirm() card as the strip's own switch above — the
+  // row click opens it, a real #ray-go click is what actually switches.
+  w.document.getElementById('ray-go').click();
   await new Promise((r) => setTimeout(r, 120));
   check('the trigger opens #city-pop', () => openedOnClick);
   check('clicking an unlocked row inside #city-pop switches city and closes it',
@@ -1220,7 +1264,7 @@ async function run(file) {
     A.PROG().unlocked.dallas = false;
     A.PROG().unlocked.miami = false;
     A.PROG().results.austin = {}; A.PROG().results.dallas = {};
-    S.city = 'austin'; S.shiftNo = 0; S.onClock = false;
+    S.city = 'austin'; S.shiftNo = 0; S.onClock = false; S.workedSec = 0;
   };
   check('Miami names Dallas in its gate, not Austin',
     () => A.CITIES.miami.needs === 'shift1@dallas' &&
@@ -1228,6 +1272,7 @@ async function run(file) {
   check('an Austin shift does NOT open Miami', () => {
     gateReset();
     S.shiftNo = 1; S.onClock = false;      // clocked off, in Austin
+    S.workedSec = A.CFG.realShiftSec;      // a real first shift (improve01236 #10)
     A.progGates();
     return A.cityUnlocked('dallas') === true && A.cityUnlocked('miami') === false;
   });

@@ -136,7 +136,10 @@ async function run(file) {
       const [, divisor, floor, cap] = cl;
       check('the divisor dropped (brighter for the same demand)', () => Number(divisor) < 18);
       check('the floor is now clearly visible, not 0.02', () => Number(floor) >= 0.10);
-      check('the cap rose, so busy hours still have headroom', () => Number(cap) > 0.30);
+      // The cap went 0.30 -> 0.50 -> back to 0.30: the street-zoom `zdim`
+      // factor now does the dimming, so the resting cap no longer needs the
+      // headroom. Pin it so a silent drift either way is caught.
+      check('the cap is 0.30 (dimmed further by zdim past z14)', () => Number(cap) === 0.30);
       check('floor is still below cap — the range stays readable',
         () => Number(floor) < Number(cap));
     }

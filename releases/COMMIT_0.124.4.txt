@@ -1,0 +1,16 @@
+v0.124.4 — selected car: city colour with a halo, not white
+
+CONTEXT
+
+Pavel: the white selected car "is not visible on the photo map" — white
+body with a thin accent outline disappears against bright satellite roofs.
+
+CHANGES
+- .carpin.on: body fill var(--city-tint) (the lighter variant of the city
+  hue, per day/night), white 1.6px edge, white + tint halo
+  (drop-shadow 1/1/4/9px). 1.22x scale unchanged.
+- Removed the accent-coloured windscreen override for the selected car; it
+  keeps the normal light windscreen so the heading still reads.
+- Rest of the fleet unchanged (city accent fill, state glows).
+- Checked on a crop of the Dallas satellite view and on a light map
+  background for all six city tones.

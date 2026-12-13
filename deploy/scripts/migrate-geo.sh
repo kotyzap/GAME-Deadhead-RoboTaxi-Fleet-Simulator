@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Deadhead — add the geo columns to the live D1 (adminplan.md §3.5).
+# Deadhead — bring an existing live D1 up to the current schema.
+#
+# Named for the geo columns it originally carried (adminplan.md §3.5); it is
+# now the one place every additive column migration lives, because the
+# alternative turned out to be a comment in schema.sql that nothing runs.
 #
 # WHY A SCRIPT: D1/SQLite has no `ADD COLUMN IF NOT EXISTS`, so these cannot
 # live in schema.sql's CREATE TABLE for an existing database — they have to be
@@ -49,10 +53,27 @@ apply() {
   fi
 }
 
+# These two predate the geo work and were documented in schema.sql the same
+# way display_name was — as a comment. They may well already be applied by
+# hand on the live database, which is exactly why they are safe to list here:
+# apply() treats "duplicate column name" as success. The point is that the
+# script, not a comment, is now the record of what production needs.
+apply "ALTER TABLE stats ADD COLUMN models TEXT;"
+apply "ALTER TABLE stats ADD COLUMN achv TEXT;"
 apply "ALTER TABLE stats ADD COLUMN country TEXT;"
 apply "ALTER TABLE stats ADD COLUMN region TEXT;"
 apply "ALTER TABLE stats ADD COLUMN tz TEXT;"
 apply "ALTER TABLE users ADD COLUMN country TEXT;"
+# improvements.md P2-18. THIS WAS THE MISSING ONE, and it took the whole
+# registration endpoint down on the live site (2026-07-31): schema.sql adds
+# display_name to CREATE TABLE, which only helps a database created from
+# scratch, and documented the ALTER for existing databases in a COMMENT that
+# no script ran. /api/register INSERTs display_name unconditionally, so
+# against an unmigrated users table every single registration threw
+# "no such column: display_name" -> not a UNIQUE violation -> rethrown -> 500.
+# A comment is not a migration. If a column is added to a table that already
+# exists in production, it belongs in this file on the same commit.
+apply "ALTER TABLE users ADD COLUMN display_name TEXT;"
 
 echo
 echo "Done. Verify with:"

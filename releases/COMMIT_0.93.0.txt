@@ -1,0 +1,74 @@
+v0.93.0 — A full Paolo audit, three real fixes, and SF's line commits to
+the new strategy
+
+Pavel asked for a review pass over every line Paolo (and the game's other
+locked-tab/lock-message copy) says, to check it against the current build
+rather than what it described when it was written. Audited all 15 RAY
+beats, every ad-hoc ray card, and every LOCK_LINES entry. Most of it held
+up — the {NAME}/{CASH}/{FLOOR} live-token discipline paolo-numbers
+established keeps paying off, and the newer cards (garage welcome, the
+rejection/interview letters, the promo nudge) are all fully dynamic and
+can't drift. Three lines were genuinely stale or overstated, and one more
+— SF's own locked-tab line — needed to change on purpose, not because it
+was wrong, but because it was describing the old idea of what SF's stakes
+would be.
+
+
+THE THREE FIXES
+
+Beat 13 said "two bad weeks and they switch you off." The actual
+mechanic (checkSafety()) throttles demand by half under permit review —
+a real bite, but not a cutoff. Reworded to "cut your rides in half,"
+which is what the code actually does, and kept the point that mattered:
+the {FLOOR} doesn't get the same 50% break the rides do.
+
+rayAppOffer2() said "you just ran a whole city for a week." This card
+chains directly off the FIRST city-unlock a player ever sees, which fires
+on shift1@austin — one clocked-off shift, possibly inside a player's first
+real hour. Rewritten to "you just clocked off your first shift, on your
+own, no manager riding along" — true to the trigger, and it still lands
+the same idea (you did this alone, and it's real work).
+
+LOCK_LINES.sf still said "the clock can't run ahead of you the way it does
+everywhere else" — the 1x speed lock, which was removed from soloSeat
+cities earlier today (paintSoloSeat() is now a no-op). That clause was
+just wrong the moment it shipped this morning.
+
+
+SF'S LINE, REWRITTEN ON PURPOSE
+
+Talked through what "San Francisco, reconsidered" (northstarplan.md §7)
+should actually mean before touching anything else there. The settled
+answer: keep it to one person, meaning the player themselves — not a new
+supervisor character grafted onto the cast. Paolo stays the only recurring
+voice in the game, and he already gave his one opinion (beat 15); he
+doesn't get a rival or a replacement. The stakes §7 asks for — "accountable
+to someone," judgment instead of cash — become an impersonal, accumulating
+record rather than a person's opinion: the same flat automated-corporate
+mailbox voice the rejection and interview letters already use, not a
+character with feelings about your shift.
+
+LOCK_LINES.sf now foreshadows that plainly instead of the stale speed-lock
+clause it replaced: "nobody else rides along this time — no fleet, no
+crew, just you and the one machine." Nothing mechanical changed here —
+§7's actual scenario rework (the record itself, the camera depth from
+cameraplan.md) is still unbuilt — this is the one piece of live copy that
+touches SF today, brought in line with where that rework is actually
+headed so it doesn't contradict itself when it ships.
+
+
+TESTS
+
+No new test file — grepped the existing suite for hardcoded copies of the
+three changed strings (none found beyond a test's own comment label, which
+doesn't assert dialogue text) and re-ran every test that touches this
+dialogue directly: northstar, city, paolo-numbers, ray-pause-garage,
+ray-arrows, sf-handoff, garage-welcome, report-beat-timing — all clean.
+
+
+NEXT
+
+northstarplan.md §7/§8 item 8 — the SF scenario rework itself: the
+accumulating-record stakes this release's copy now points at, Paolo
+receding rather than replaced, and the camera depth work from
+cameraplan.md. Still the biggest remaining piece, and still not started.

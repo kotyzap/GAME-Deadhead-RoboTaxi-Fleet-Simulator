@@ -1,0 +1,26 @@
+v0.124.11 — Paolo's messages ping; the incident alarm repeats
+
+CONTEXT
+
+Pavel, 2026-12-13: wanted audio with Paolo's in-game messages and an audible
+alert when an accident happens. Voice lines were considered and deferred;
+this is the cheap version on the existing WebAudio synth (no audio files).
+It also covers the player report that a blocked car's window sat below the
+fold on mobile: the alarm is heard wherever the page is scrolled.
+
+CHANGES
+- rayRecord(): every NEW Paolo card plays sndMsg() (the prologue phone's
+  two-note ping). An update to a card already on screen does not.
+- sndMsg(): ignores a second call within 400 ms, so the prologue and
+  city-arrival phones (which already called it) cannot double-ping.
+- sndBlocked(): two low pulses instead of one.
+- stepCar(): while a car stays blocked the alarm repeats every
+  CFG.blockBeepSec (4) REAL seconds, at most CFG.blockBeepMax (3) times.
+  Stops once the player takes control of that car. No new save field.
+- New test: deploy/test/alert-sounds.test.js (added to npm test).
+
+NOT CHANGED
+- Trophy lines (paoloSay) get no ping: sndAchv() already plays there.
+- All cues still obey the topbar sound toggle; the Paolo mute switch
+  silences the ping along with the cards it hides.
+- A flat (stranded) car plays the new two-pulse alarm once, no repeats.

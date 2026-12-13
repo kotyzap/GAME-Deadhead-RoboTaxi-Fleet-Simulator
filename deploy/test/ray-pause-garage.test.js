@@ -100,6 +100,14 @@ function loadableScript(html) {
     A.newFleet('austin');
     S.ray.guided = false; S.ray.day1Done = true; S.ray.skipped = false;
     S.ray.seen = A.RAY.map((b) => b.n);
+    /* storyplan.md §4 (2026-07-31): beats and the skip are now banked on PROG so
+       they survive a city switch, which is the whole point of that change — but
+       it also means this fixture cannot rewind Paolo by rewinding S alone. Both
+       PROG halves have to be cleared here, or a raySkip() in one scenario
+       silences him for every scenario after it and rayShow() refuses to open a
+       beat some earlier scenario already dismissed. The scenarios below then set
+       S.ray.seen to whatever THEY need, exactly as before. */
+    A.PROG().raySeen = {}; A.PROG().raySkipped = false; A.PROG().rayMuted = false;
     S.cash = 1e6; A.PROG().companyCash = 1e6;
     Object.keys(A.CITIES).forEach((id) => { A.PROG().unlocked[id] = true });
     A.acquire('cab', 'buy');
@@ -167,15 +175,25 @@ function loadableScript(html) {
 
   // ---- garage suppression: only beat 1 may show while it is open -----------
   // A truly fresh boot: no car yet, so openGarage() shows beat 1 itself.
+  // guided=true/day1Done=false here (not false/true, as this section used
+  // to set) — 2026-07-31: openGarage()'s own rayShow(1) call now requires
+  // S.ray.guided too (Pavel caught it re-firing Austin's script in Dallas,
+  // since S.ray.seen resets every city regardless of guided state), so this
+  // has to simulate an ACTUALLY fresh Austin boot for beat 1 to fire at all.
   A.newFleet('austin');
   S.cash = 1e6; A.PROG().companyCash = 1e6;
-  S.ray.guided = false; S.ray.day1Done = true; S.ray.skipped = false;
+  S.ray.guided = true; S.ray.day1Done = false; S.ray.skipped = false;
   S.ray.seen = [];
   A.openGarage();
   check('the garage IS open', $('garage').hidden === false);
   check('beat 1 (the garage\'s own line) fired', S.ray.cur === 1);
   $('ray-go').click();
   check('beat 1 dismissed cleanly', S.ray.cur === null || typeof S.ray.cur !== 'number');
+  /* The rest of this section tests generic garage/report suppression, not
+     the Day-1 script itself — switch out of guided mode now, same as the
+     other scenarios in this file, so rayCheck() below takes the plain
+     opportunistic path rather than guideCheck()'s scripted one. */
+  S.ray.guided = false; S.ray.day1Done = true;
 
   // With the garage still open, nothing else may claim the card — not the
   // scripted beats, not the ambient advisor, not a first decline.

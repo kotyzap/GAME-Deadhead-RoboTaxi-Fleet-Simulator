@@ -1,0 +1,106 @@
+v0.96.0 — Ride along: the follow camera
+
+cameraplan.md §1.3's third camera state, and the other half of what §7 asks
+San Francisco to give back in exchange for taking the fleet away.
+
+
+IT SHIPPED FOR EVERY CITY, NOT JUST SF
+
+cameraplan.md scoped this as an SF feature. Pavel's reasoning for
+generalising it (2026-07-31) is the right one and worth recording:
+dispatch is AUTOMATIC. pickCar() decides which vehicle takes a ride, and
+the player's only inputs are Accept and Decline. So following a car is a
+LENS, not a LEVER — it changes what you look at, never what happens. There
+is no balance argument for gating it, so it isn't gated.
+
+Where it earns itself is still San Francisco. Everywhere else you may be
+running up to sixteen cars and the map is a logistics overview; a soloSeat
+city hands you exactly one, and a whole-service-area frame around one car
+is mostly empty map. SF is simply the city where that never stops being
+true.
+
+
+ONE CAR MEANS RIDE WITH IT
+
+Pavel again, generalising further mid-build: "the same in the one car
+garage". A single-vehicle fleet is a single-vehicle fleet whether that's
+SF's permanent constraint or Austin's opening morning — so the camera
+engages automatically whenever the fleet is exactly one car, in any city.
+
+Once only. S.camInit latches and is saved, so a player who switches it off
+does not get it forced back on next tick, or next session.
+
+  - Recenter is the off switch. It already meant "show me everything
+    again", so it had to be able to get out of car-follow too.
+  - Selecting a car is the way back on — clicking the pin on the map OR the
+    row in the Fleet roster. Picking a car IS asking to watch it, so one
+    click both selects and follows, rather than cameraplan.md's original
+    click-to-focus / double-click-to-follow split. Needing a second,
+    different click to follow the car you just clicked on was ceremony.
+  - A Follow control sits above Recenter, sharing its pill styling (one
+    style on this map, not two that can drift). Its pressed meaning is
+    inverted from Recenter's on purpose: Recenter is quiet while following
+    because that's its resting state; Follow is loud while following,
+    because riding with one car is the deliberate, temporary thing you
+    chose.
+
+
+WAZE, NOT A 30-SECOND HEARTBEAT
+
+The pre-existing area-follow recentres every 30 real seconds. This is not
+that. camSnap() runs from the sim tick (every 200ms), so the car genuinely
+stays under the crosshair the whole time it is moving, at street-level
+zoom (CAM_ZOOM 17) rather than the district zoom that would just be the
+same overview with a moving dot in the middle.
+
+Smooth, but conditionally: at 1x-4x it eases between ticks with a 200ms
+pan that matches the tick which produced it, which reads as continuous
+motion. Past 4x the car jumps far enough per tick that an animation is
+always chasing a stale position, so it snaps instead. animate:true is safe
+here where it explicitly was NOT safe for recenterMap(): panTo fires
+movestart, never dragstart, and dragstart is the only event car-follow
+yields to.
+
+Car-follow yields to a DRAG only, unlike area-follow which also yields to
+zoom. Panning away plainly means "I want to look somewhere else", but
+zooming while riding along is a thing you actually want to do — pull out
+for context, push in on the street — and breaking follow on it made the
+camera feel like it was fighting the player.
+
+
+ONE REAL DESIGN FIX, CAUGHT BY THE TEST
+
+The camera's STATE logic (auto-engage, dropping a car that's been sold,
+the button's disabled state) was first written inside drawMap(), which
+opens with `if(!map) return`. That is correct for drawing and wrong for
+state: whether a sold car is still being followed is a fact about the
+fleet, not about Leaflet. With the CDN blocked — or in any headless test —
+none of it would have run, silently. Split into camTick(), called from
+render(); only the actual panning stayed behind the map guard.
+
+
+TESTS
+
+New test/follow-cam.test.js, 31 assertions: a one-car fleet auto-engages in
+AUSTIN (not just SF); Recenter turns it off and the auto-engage does not
+force it back; the button toggles and falls back to the selected car;
+following a car that stops existing clears itself rather than freezing;
+save/restore round-trip including validation of a followed car missing from
+the save; and the load-bearing one —
+
+    following changes no cash, and no car state
+
+which is the property that makes it safe to ship everywhere. Plus source
+assertions on the parts jsdom cannot exercise without Leaflet: the
+drag-only yield, followSuppress bracketing, street-level zoom, and the
+speed-conditional smoothing.
+
+Full suite re-run clean, 62 files.
+
+
+NEXT
+
+cameraplan.md's remaining items: null selection (something is always
+selected today), the incident override that seizes and restores selection,
+and §5's move of the vehicle detail card into the Fleet roster. Also still
+open from v0.95.0: every city except SF is silent when you clear its goal.

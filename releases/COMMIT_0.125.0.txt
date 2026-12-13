@@ -1,0 +1,29 @@
+v0.125.0 — Phone shell: the map is the screen
+
+Player feedback (Dec 2026): on a phone "some blocks are hidden" — panels, the
+accident window and offers kept landing below the fold of a long scrolling
+stack. At <=760px the game is now one screen that never scrolls:
+
+- Map fills the screen (body.pshell, set by psSync()).
+- Status bar on top: city/day/clock, cash, Clock on/off, speed (4x/8x), pause.
+  Tapping the cash block opens the game menu (city, garage, saves, settings).
+- "Now" objective line under it; the blocked-car pill under that.
+- Offer bar sits above six tabs: Map, Fleet, Energy, Books, Paolo, More.
+- Every panel opens as ONE bottom sheet at a time (psOpen()). While a sheet is
+  up the offer bar moves to the top, so Accept is never covered.
+- More: Platforms, All offers, Selected car, Fare & policy, Incidents,
+  Application, Trophies, Game menu.
+- Take control and Trophies take the whole screen.
+- Tutorial: a ringed target opens the sheet it lives in; Clock/cash/speed map
+  to their status-bar stand-ins (psReveal()).
+- A new Paolo message puts a dot on the Paolo tab instead of opening a panel.
+
+Take control mini-game: the first oncoming car always uses the lane you are in
+(the centre at the start), and your lane is never skipped more than twice in a
+row — driving straight for 8 seconds no longer works.
+
+Nothing is reparented — layout containers become display:contents and each
+panel is position:fixed where it already lives. Desktop and tablet (>760px,
+including landscape phones) are unchanged.
+
+Tests: deploy/test/phone-shell.test.js, deploy/test/dodge-lane.test.js (both in npm test).

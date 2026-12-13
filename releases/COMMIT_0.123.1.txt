@@ -1,0 +1,54 @@
+v0.123.1 — city-arrival photo gets its own beat before the text
+
+BUG
+
+showCityArrival() (the phone card shown on arriving at a new city, e.g.
+"Dallas. 2 of 9 on the application now.") appended the photo AND the text
+bubble to the thread in the same paint, then immediately called atBottom()
+to scroll to the newest content. The text bubble is often taller than the
+visible thread, so that single scroll landed past the photo before the
+player ever saw it — Pavel, 2026-08-01, screenshot from switching to
+Dallas: "Dallas opened and I do not see the photo."
+
+Separately, .pro-typing — the three-dot "Paolo is typing" bubble — has been
+fully styled since the scripted prologue shipped but was never actually
+instantiated anywhere; every "typing…" moment in the game was only ever the
+phone header's status line, never a bubble in the thread itself.
+
+FIX
+
+showCityArrival() now sends the photo and the text as two separate beats,
+the same shape the scripted prologue's advance() already uses per-line:
+photo appears and scrolls into view first; a `.pro-typing` bubble (finally
+put to use) stands in for Paolo for ~1.5s; then the typing bubble is
+swapped for the real text message and the thread scrolls again. Continue is
+disabled for that stretch (matching advance()'s own button lock) so a fast
+tap can't dismiss the card before the text has actually landed.
+
+ALSO FIXED ON THE WAY PAST
+
+city-arrival.test.js still asserted that Austin and SF fall back to the
+office art — true when the file was written, but v0.123.0 gave both their
+own CITY_PAOLO_PHOTO portraits (cityArrivalArt() is a plain table lookup
+with no knowledge of showCityArrival()'s own caller-side gate excluding
+those two cities), so those three assertions were failing before this
+change touched anything. Updated to assert the real v0.123.0 behaviour
+instead of reverting it; the "unrecognised id still falls back" case is
+untouched and still passes.
+
+TESTS
+
+npm test — full suite green (71 files, ~1753 assertions). New checks added
+to city-arrival.test.js directly exercise the beat split: the photo lands
+alone first, .pro-typing appears and Continue disables while the text is
+"arriving", then the typing bubble is swapped for the real message and
+Continue re-enables. check-parity clean.
+
+FILES
+
+  deadhead.html                    showCityArrival() beat split +
+                                   .pro-typing instantiation; VERSION 0.123.1
+  deploy/public/index.html         mirrored (parity checked)
+  deploy/test/city-arrival.test.js updated stale Austin/SF fallback
+                                   assertions to match v0.123.0's real
+                                   portraits; added beat-split coverage

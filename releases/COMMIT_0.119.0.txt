@@ -1,0 +1,77 @@
+v0.119.0 — a device profile picker: up to 4 player circles above the
+account card, and the job-poster art updated
+
+THE PROFILE-SLOT ROW
+
+Pavel: "add support for more players... circles of different color and
+initials... empty slots as glassy circles with +, up to 4 circles above the
+login form." Before this, cloud.js remembered exactly ONE username per
+device (dh_last_user) — "Switch account" just forgot it and dropped back to
+a blank form, with no memory of who else had ever played here.
+
+Added a small device-local list, dh_known_users (localStorage, JSON array,
+most-recent-first, capped at 4) — separate from dh_last_user, which still
+does its original job (the one-field "Play as <name>" quick-resume). Every
+successful sign-in (goOnline()) now also records itself in this list.
+Existing players are migrated for free: if the list is empty but
+dh_last_user already has a name in it (anyone who used the account system
+before this shipped), that name is read into the row on the spot — no data
+is written until the next real sign-in, but the circle isn't empty either.
+
+Each filled circle gets a deterministic colour from a small fixed palette
+(hashed off the username, so the same player is always the same colour on
+this device without storing a colour anywhere) plus their initial, and a
+ring around whichever one is currently active. Empty circles render as a
+glassy "+" using the same --glass/--blur/--sat tokens roughly 15 other
+panels already share, with a dashed border — reads as an open slot, not a
+disabled button.
+
+Clicking a filled circle for someone OTHER than the active profile signs
+the current session out first (there is only one dh_session cookie; two
+profiles cannot both be "signed in" underneath it) then pre-fills the
+username and focuses the password field — the existing quick-resume flow,
+just reached from a circle instead of typing. Clicking the current profile's
+own circle is a no-op. Clicking "+" always opens a blank Sign in/Create
+account form, signing out first if needed.
+
+No password is ever stored per profile — this is a device-local ROLODEX,
+not a credential vault. Built with DOM calls (createElement/.textContent)
+rather than an innerHTML string, since a username is free text with no
+format restriction and the rest of this file is careful never to
+interpolate one into markup directly.
+
+
+THE JOB-POSTER PHOTOGRAPH
+
+Pavel supplied an updated northstar-ad-poster.jpg (the pole photo Paolo
+sends in the prologue) — the requirements line now reads "9 requirements.
+You currently meet 1" rather than "meet 0", matching beat 6's own copy
+("You meet one of them today already"). Same dimensions as the asset it
+replaces (1280x1024), swapped in both deadhead.html's own copy and
+deploy/public/'s.
+
+Also saved the prologue Accept/Decline screenshot to docs/img/ for later
+use updating the website — no code change, just an asset for a future pass.
+
+
+TESTS
+
+No test hardcoded dh_last_user as the only per-device identity (account-
+reset-client/account-reset/boot-smoke/cloud-budget/cloud-coalesce/
+cloud-retry/reset-race all check sign-in/out/reset behaviour, not the
+profile-picker markup), so the full relevant suite ran clean with no
+changes needed. prologue.test.js re-checked against the new poster image
+(dimension-agnostic, just existence) — clean.
+
+
+FILES
+
+  cloud.js                   dh_known_users list + addKnownUser()/
+                              getKnownUsers(); avatarColor(); #dh-slots
+                              markup/CSS; paintSlots(); switchToProfile();
+                              wired into goOnline()/paintAuthState()/mount()
+  deploy/public/cloud.js      mirrored (parity checked)
+  deadhead.html               VERSION 0.119.0 only — no other changes
+  deploy/public/index.html    mirrored (parity checked)
+  northstar-ad-poster.jpg     replaced (root + deploy/public), "meet 1"
+  docs/img/prologue-accept-decline-2026-08-01.png   new, for website use

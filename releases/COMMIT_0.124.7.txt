@@ -1,0 +1,21 @@
+v0.124.7 — Phone offer bar; garage no longer opens pre-scrolled
+
+CONTEXT
+
+iPhone 14 Pro playtest of 0.124.6 (mobile-test-0.124.6.md). P1-1: at 393x659
+no offer's Accept was ever on screen (console NOW row y=772, Offers panel
+~2000) against a 10 s countdown; 8 of 8 offers unseen from the map view.
+Pavel picked option (a): "fixed bar".
+
+CHANGES
+- #offer-bar (<=760px only): fixed bar at the bottom of the VISIBLE viewport
+  (top: var(--vis-h) - 8px, translateY(-100%) — clears the iOS toolbar the
+  same way #prologue does). Platform, from → to, net $, distance/minutes/
+  deadhead car, "+N more", countdown (red under 5 s), Accept + Decline at
+  44px. Shows the offer that expires first. Calls the same acceptOffer()/
+  declineOffer() as the panel. Content rewritten only when the shown offer
+  changes; countdown via textContent (no button rebuild under a finger).
+  Hidden while #ray, a .modal, #prologue or #intro is up. body.has-offerbar
+  adds 132px bottom padding so the last panel can scroll clear.
+- bringIntoView(): skips targets inside an open .modal. 0.124.6 regression —
+  beat 1 opened the garage scrolled 167px with the header overlapping.

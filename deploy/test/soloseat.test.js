@@ -3,20 +3,21 @@
  * WHAT THIS PROTECTS
  *
  * San Francisco reframes "Supervised" literally: the player IS the safety
- * driver, not an operator watching a dashboard. Three mechanics fall out of
- * that reading, none of them shared with any other city:
+ * driver, not an operator watching a dashboard. Two mechanics fall out of
+ * that reading, and are NOT shared with any other city:
  *
  *   1. fleetCap drops to 1 — you cannot be in two seats at once.
- *   2. Simulated time cannot outrun real time: setSpeed() clamps to 1x for
- *      any soloSeat city, no matter which of its several callers (the two
- *      click handlers, clockOn's CFG.defaultSpeed, closeDodge restoring the
- *      pre-mini-game speed...) asked for something faster, and the controls
- *      themselves go disabled so the lock is visible, not just silently
- *      enforced.
- *   3. Tesla pays CFG.soloStipend for every CALENDAR day you actually
+ *   2. Axiom pays CFG.soloStipend for every CALENDAR day you actually
  *      clocked on — credited once, at billMidnight(), and silent on a day
  *      you never worked. S.workedToday is the flag that makes "actually
  *      worked" a calendar-day fact rather than the shift-scoped workedSec.
+ *
+ * A THIRD mechanic — clamping S.speed to 1x, disabling the 4x/20x segmented
+ * buttons and capping the slider's max — existed from 2026-07-27 through
+ * 2026-07-31 and was then REMOVED: SF now runs at 4x/20x exactly like every
+ * other city. The fleet cap and the stipend are the parts of soloSeat worth
+ * keeping; the speed lock just made SF a chore. This file's speed-related
+ * checks assert the lock is GONE, not that it works.
  *
  * Run: node test/soloseat.test.js  (or: npm test)
  */
@@ -84,42 +85,37 @@ function loadableScript(html) {
   check('the cap message says "1 car", not "1 cars"',
     /capped at 1 car\b/.test(why) && !/1 cars/.test(why), `got: "${why}"`);
 
-  // ---- 1x lock: enforced in setSpeed() itself, not just the click handler ---
+  // ---- speed lock REMOVED (2026-07-31): SF now reaches 4x/20x -----------
   A.setSpeed(20);
-  check('setSpeed(20) is clamped to 1x in a soloSeat city', S.speed === 1);
+  check('setSpeed(20) reaches full 20x in SF now', S.speed === 20);
   A.setSpeed(4);
-  check('setSpeed(4) is also clamped to 1x', S.speed === 1);
+  check('setSpeed(4) reaches 4x in SF now', S.speed === 4);
   A.setSpeed(0);
-  check('pausing (0) is still allowed — the lock is a ceiling, not a floor',
-    S.speed === 0);
+  check('pausing (0) still works', S.speed === 0);
   A.setSpeed(1);
-  check('1x itself is obviously allowed', S.speed === 1);
+  check('1x still works', S.speed === 1);
 
-  // ---- the controls visibly reflect the lock, not just enforce it silently --
+  // ---- the controls no longer disable/cap themselves in SF ---------------
   A.render();
   const seg4 = w.document.querySelector('.seg button[data-speed="4"]');
   const seg20 = w.document.querySelector('.seg button[data-speed="20"]');
   const seg1 = w.document.querySelector('.seg button[data-speed="1"]');
   const spd = w.document.getElementById('spd');
-  check('the 4x button is disabled in SF', !!seg4 && seg4.disabled === true);
-  check('the 20x button is disabled in SF', !!seg20 && seg20.disabled === true);
+  check('the 4x button is enabled in SF', !!seg4 && seg4.disabled === false);
+  check('the 20x button is enabled in SF', !!seg20 && seg20.disabled === false);
   check('the 1x button stays enabled in SF', !!seg1 && seg1.disabled === false);
-  check('the speed slider max is capped at the 1x index', !!spd && spd.max === '1');
+  check('the speed slider max is the full range, not capped to 1x',
+    !!spd && spd.max === String(A.CFG.speeds.length - 1));
 
-  // ---- leaving SF lifts the lock -----------------------------------------
-  A.newFleet('austin', { keepCompanyCash: true });
-  A.render();
-  A.setSpeed(20);
-  check('setSpeed(20) is NOT clamped in Austin', S.speed === 20);
-  const seg4b = w.document.querySelector('.seg button[data-speed="4"]');
-  check('the 4x button is enabled again outside SF', seg4b.disabled === false);
-
-  // ---- the click handler also respects the disabled state (defense in depth) --
+  // ---- the click handler actually drives S.speed to 20x in SF ------------
   A.newFleet('sf', { keepCompanyCash: true });
   A.render();
   A.setSpeed(1);
   w.document.querySelector('.seg button[data-speed="20"]').click();
-  check('clicking a disabled speed button does nothing', S.speed === 1);
+  check('clicking 20x in SF sets S.speed to 20', S.speed === 20);
+
+  // ---- fleetCap is untouched by the speed-lock removal --------------------
+  check('SF is still capped at fleetCap 1 after the speed change', A.CITIES.sf.fleetCap === 1);
 
   // ---- the Tesla stipend: paid only on a day you actually worked ---------
   A.newFleet('sf', { keepCompanyCash: true });
@@ -165,11 +161,11 @@ function loadableScript(html) {
   A.PROG().soloSeatTold = false;
   A.newFleet('sf', { keepCompanyCash: true });
   check('first entry into a soloSeat city logs a Paolo line about it',
-    S.log.some((e) => e.who === 'Paolo' && /Tesla pays|physically/i.test(e.what)));
+    S.log.some((e) => e.who === 'Paolo' && /one car, and you are in it/i.test(e.what)));
   A.newFleet('austin', { keepCompanyCash: true });
   A.newFleet('sf', { keepCompanyCash: true });
   check('re-entering SF does not repeat the speech (PROG, not S)',
-    !S.log.some((e) => e.who === 'Paolo' && /Tesla pays|physically/i.test(e.what)));
+    !S.log.some((e) => e.who === 'Paolo' && /one car, and you are in it/i.test(e.what)));
 
   // ---- progTrack() keeps companyCash in lockstep with S.cash --------------
   // The gap this closes: every S.cash change (fares, energy, the stipend

@@ -1,0 +1,19 @@
+v0.124.9 — Follow camera glides; four phone fixes from improve01247.md
+
+CONTEXT
+
+Phase 1 of improve01247.md (review of 0.124.7 against player feedback).
+
+CHANGES
+- Follow camera (S2): the pan lasted CFG.tickMs (100 ms) but the map is
+  redrawn every 200 ms, so the map glided for half of each gap and stood
+  still for the rest. Pan duration is now 0.2 s. Measured at 393x659: 42% of
+  frames without movement before, 0% after (at 4x and at 8x).
+- Console dock on phones (M2): nine apps share the strip equally; label
+  7.5px; "Application" reads "Apply" at <=760px. Trophies was fully
+  off-screen at 393px. No sideways scroll left at 393 or 360px.
+- Skip tutorial (M4): raySkip() opens the Platforms panel when no platform
+  is connected, as beat 3 would have.
+- "Send to charge" (M5): on narrow consoles the button takes its own row
+  under Charge / Range / Power, so the label and the charger note fit. The
+  selected-vehicle block is about 40px taller on a phone.

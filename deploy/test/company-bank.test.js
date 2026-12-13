@@ -110,8 +110,24 @@ function loadableScript(html) {
   check('setup: one rented car on the books', S.cars.length === 1);
   const perDay = A.fixedPerCar(S.cars[0]);
   const cashBefore = A.PROG().companyCash;
-  const THREE_DAYS_MS = 3 * 86400000;
-  A.PROG().results.austin.parkedAt = Date.now() - THREE_DAYS_MS - 3600000; // 3 days + a buffer hour
+  /* Anchored to LOCAL midnight, not to "now minus 3×24h minus a buffer hour".
+   *
+   * That older form failed for exactly one hour out of every twenty-four, and
+   * on 2026-07-31 it finally got caught (running at 00:11 CEST — the sandbox
+   * and Pavel are both on Europe/Prague, so this is not a hypothetical). Why:
+   * realDaysElapsed() counts LOCAL MIDNIGHTS CROSSED, not elapsed hours. With
+   * the wall clock at 00:11, "now − 3 days − 1 hour" lands at 23:11 on the
+   * PREVIOUS calendar day, so four midnights separate it from today, and the
+   * catch-up correctly billed four days against a test expecting three. The
+   * buffer hour was there to keep the timestamp clear of a day boundary and
+   * did the opposite whenever the boundary was less than an hour behind.
+   *
+   * Anchoring on today's local midnight and stepping back three whole days is
+   * exactly three midnights at any hour of any day. Passes at 00:11 and at
+   * 13:45; TZ-independent by construction rather than by luck. */
+  const midnightToday = new Date();
+  midnightToday.setHours(0, 0, 0, 0);
+  A.PROG().results.austin.parkedAt = midnightToday.getTime() - 3 * 86400000 + 43200000; // midday, 3 local midnights ago
   A.reconcileParkedBilling();
   const expect = cashBefore - 3 * perDay;
   check('three real days parked bills exactly three days of fixed cost',

@@ -1,0 +1,77 @@
+v0.120.0 — profile-slot follow-up: full-width circles, and a top-level
+"Play across devices" / "Play on this device only" choice
+
+Refines v0.119.0's device profile picker in the same session, per feedback
+on a live screenshot.
+
+FULL-WIDTH CIRCLES
+
+The 4 slots (.acct-slots) were flex-clustered on the left with a fixed 10px
+gap, leaving dead space on the right at typical card widths. Changed to
+justify-content:space-between so they spread edge to edge; each circle
+keeps its original 40px size, gap now just a minimum floor.
+
+THE TOP-LEVEL PLAY-MODE CHOICE
+
+Before this, "Play on this device only" was a permanent button sitting
+below the whole account card regardless of what else was showing — an
+escape hatch, not a real alternative to it. Pavel: put two buttons at the
+top instead ("Play across devices" preselected), show the circles + sign-in
+form only under the cloud option, and ask for just a name under the local
+one.
+
+Added .acct-mode: two buttons, "Play across devices" (default) and "Play on
+this device only", reusing the card's existing tab-toggle visual language
+rather than inventing new styling. Picking "device only" collapses the card
+to a single relabelled username field ("Your name" instead of "Username")
+by hiding the profile circles, the "Choose a username" heading, the Sign
+in/Create account tabs, the password field and the submit button —
+deliberately NOT a second name input: deadhead.html's doSkip() already
+reads #dh-username verbatim, so reusing that same field means doSkip()
+needed zero changes.
+
+deadhead.html's #intro-skip ("Play on this device only") — previously
+always visible below the card — is now cloud.js's to show or hide: hidden
+by default (cloud mode), and becomes local mode's one action button the
+moment that tab is selected. This is the SAME button reused, not a second
+one added, and the reuse is what keeps cloud.js's own promise (see its
+header comment) that deleting the file entirely still leaves a working,
+always-visible local-only path in deadhead.html with no dependency on
+anything cloud.js does.
+
+THE BUG THIS SURFACED: [hidden] loses to display:flex, again
+
+Three elements I hid via JS (.acct-tabs, .fld — the password wrapper's
+class — and .acct-head) all declare their own display:flex, which beats the
+plain [hidden] attribute's UA-stylesheet display:none exactly the way
+deadhead_dodge_hidden_zindex_2026_07's beat covered for a completely
+different part of this game. My first pass added the .acct-tabs[hidden]/
+.fld[hidden] override rules in the WRONG place in the CSS text — ahead of
+the base .acct-tabs{display:flex}/.fld{display:flex} rules rather than
+after them — and a manual jsdom check (getComputedStyle, not just the DOM
+.hidden property) caught that the override silently lost anyway. Moved
+each override to sit immediately after its own base rule, matching how
+.acct-slots[hidden] was already placed correctly in v0.119.0, and reverified
+with the same computed-style check before trusting it.
+
+
+TESTS
+
+Same account/cloud/prologue/garage-welcome/city-arrival suite as v0.119.0,
+all still clean — nothing in the existing suite exercises #dh-mode-cloud/
+#dh-mode-local, since the toggle is brand new; verified manually via a
+jsdom script checking both the .hidden property AND getComputedStyle for
+every affected element in both modes, plus doSkip() still reading
+#dh-username correctly in local mode.
+
+
+FILES
+
+  cloud.js                   .acct-slots space-between; .acct-mode markup/
+                              CSS/behaviour; playMode state + paintPlayMode()/
+                              setPlayMode(); paintQuick() now playMode-aware;
+                              [hidden] override placement fixed for
+                              .acct-head/.acct-tabs/.fld
+  deploy/public/cloud.js      mirrored (parity checked)
+  deadhead.html               VERSION 0.120.0 only — no other changes
+  deploy/public/index.html    mirrored (parity checked)

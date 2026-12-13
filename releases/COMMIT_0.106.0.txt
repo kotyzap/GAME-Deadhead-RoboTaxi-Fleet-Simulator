@@ -1,0 +1,11 @@
+v0.106.0 — superseded within the hour by 0.107.0; see that note
+
+Stub, same reason as COMMIT_0.105.0.txt: the build really was at this version,
+and test/version.test.js fails on a version that existed with no note.
+
+0.106.0 added the DEADHEAD-wordmark reserve to the three fixes in 0.105.0. Two
+more edits from the same session — naming the father Fox, and turning Skip into
+a Decline button beside Read — landed as 0.107.0 before either was deployed.
+
+Everything is in releases/COMMIT_0.107.0.txt, which is a superset. Nothing
+shipped at 0.106.0.

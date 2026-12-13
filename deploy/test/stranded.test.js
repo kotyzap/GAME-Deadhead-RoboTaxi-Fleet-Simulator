@@ -229,7 +229,11 @@ function loadableScript(html) {
   check('...and names the price, because the price is the lesson',
     $('sel-charge-note').textContent.includes(A.money2(A.CFG.recoveryFee)),
     $('sel-charge-note').textContent);
-  $('sel-charge').click();               // window.confirm stubbed true
+  // 2026-08-01: the flatbed call no longer uses window.confirm() — it opens
+  // the same Paolo rayConfirm() card as every other decision in the game, so
+  // the button click only OPENS the card; a real #ray-go click confirms it.
+  $('sel-charge').click();
+  $('ray-go').click();
   check('clicking it calls the tow', c.state === 'recovery');
   A.render();
   check('while towing the button is disabled and says so',

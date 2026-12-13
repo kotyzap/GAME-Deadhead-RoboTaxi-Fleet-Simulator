@@ -1,0 +1,79 @@
+v0.90.0 — The competency promo: a per-city manufacturer deal, earned
+
+northstarplan.md §4a, ship-order step 7. A second opener into the
+manufacturer-promo mechanic that already shipped (transferplan.md §2):
+today it opens when a car exists in the previous city's save slot; this
+adds a second door — clearing a city's OWN competency requirement unlocks
+a steep, one-time discount on that city's signature trim, there.
+
+
+THE CHANGE
+
+Meeting a city's own competency bar (comp-accept/comp-safety/comp-profit/
+comp-deadhead — see v0.83.0's REQS) makes one specific catalogue trim
+available at "the price of the cheapest car in the catalogue" (Pavel's own
+words), computed live from CATALOG rather than hardcoded, so a future
+trim/reprice can never leave it stale. Renders as a new garage card
+(alongside the existing catalogue) and echoes in the Fleet Roster's
+existing promo teaser, same surface the transfer-promo already uses.
+
+The mapping — a provisional creative call, not a design-doc decision:
+
+  - Dallas / comp-profit / Truck — explicit in the plan's own example
+    ("clear Dallas's profitability bar and a Truck becomes available").
+  - Tampa / comp-safety / Saloon Long — adverse-weather framing paired with
+    the longest-range trim; range reads as safety margin.
+  - Miami / comp-accept / Crossover Six — mixed-density coastal framing
+    paired with the highest-capacity trim.
+  - Orlando / comp-deadhead / Crossover — event-cycle framing paired with
+    the efficiency-minded trim.
+
+Austin and SF have no mapping — Austin already has its own opener (v0.85.0's
+"your car"), and SF's fleet mechanic is mostly retired by soloSeat.
+
+
+TWO REAL DESIGN DECISIONS, BOTH DOCUMENTED IN CODE
+
+1. A city-SCOPED check, not the requirement's own career-wide one. REQS[].
+   met() reads "cleared in any one city, ever" — correct for the badge, but
+   wrong for a per-city reward: clearing comp-profit in Dallas must not
+   unlock Tampa's deal. Refactored the four competency predicates out of
+   REQS[] into standalone functions (compAcceptMet(r), compSafetyMet(r),
+   compProfitMet(r), compDeadheadMet(r)) — REQS[].met() now calls
+   anyCityRec(pred) with these; the promo's own eligibility check applies
+   the SAME predicate to a single city's own PROG.results record. One
+   definition of "what counts as clearing this bar," not two that could
+   drift — the deadheadKm()/assign() lesson from before 0.81.0's pickCar()
+   fix, applied here before it could repeat.
+
+2. A SEPARATE one-shot flag, PROG.compPromoUsed, not a reuse of the
+   existing PROG.promoUsed. The two doors are independent — a transferred
+   car and an earned discount are different rewards — and sharing one
+   boolean would let taking either one silently close the other in the
+   same city, which nothing in the plan asks for. Mirrors promoNudged
+   already sitting beside promoUsed as its own flag for the identical
+   reason. Note the one asymmetry, and it's intentional: acquiring the
+   competency deal still marks the OLD PROG.promoUsed flag too, via
+   acquire()'s existing "any real acquisition closes the transfer-promo
+   door" rule — a discounted purchase is still a real purchase.
+
+
+TESTS
+
+New test/comp-promo.test.js, 20 assertions: scope leak (a Tampa record
+must not unlock Dallas's deal); price is live, not hardcoded; the card
+renders with the right trim/button; a real debit at the discounted price,
+not the trim's full price; correct hold ('own'); the one-shot latch
+survives a fleet going back to zero; the two promo flags are genuinely
+separate keys, not the same boolean; and no promo exists for Austin or SF.
+Full 56-file suite re-run clean, including promo-transfer.test.js and
+northstar.test.js — the two existing files most likely to collide with
+this change.
+
+
+NEXT
+
+northstarplan.md §8: the San Francisco rework (§7) — marked not-optional
+in the plan — plus the ninth requirement's interview invitation that hands
+off into it. The nine thresholds, comp-deadhead's especially, still want a
+look at real play before they're called tuned rather than provisional.

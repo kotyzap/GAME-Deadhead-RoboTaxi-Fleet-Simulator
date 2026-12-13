@@ -1,0 +1,56 @@
+v0.98.2 — Fix: the in-car display ran off the bottom of the screen
+
+Pavel, from a laptop-width screenshot: "on smaller width (right sidebar)
+there is a long high display below the fold. Bring the bottom of the in-car
+display above the fold."
+
+
+THE CAUSE
+
+At the <=1499px tier the layout is one map column plus a single stacked
+sidebar, and `.console` spans BOTH grid rows of `.ops`:
+
+    .ops{grid-template-rows:auto minmax(0,1fr)}
+    .console{grid-column:1;grid-row:1/3}
+
+That first row was a bare `auto`, and a bare `auto` track cannot be shrunk
+below its content. So the console's height was simply whatever the two
+wings' content added up to, with no ceiling at all — the CSS comment says
+as much in as many words ("always the full height of whichever the taller
+side turns out to be"), which reads as a feature until the taller side is
+taller than the screen.
+
+Each expanded panel is already capped at 260px with its own scroll — that
+cap was added for exactly this reason. But three expanded panels plus their
+headers is still ~850px, and on a laptop viewport that pushed `.ops` past
+the fold and carried the console's own control strip — .t-ctl, the
+speed/fare/dispatch row, its bottom 104px — off the bottom of the screen.
+
+The in-car display is the thing you play the game in. Its bottom edge is
+not optional.
+
+
+THE FIX
+
+    grid-template-rows:minmax(0,auto) minmax(0,1fr)
+
+The 0 floor lets the row give way when the column is over-constrained,
+which keeps `.ops` inside the viewport and the console's control strip on
+screen. And since a row that can be squeezed would otherwise clip the
+panels inside it, BOTH wings scroll now — the lower one already did since
+this tier shipped, the upper one was left to grow precisely because its row
+was `auto` and therefore always big enough. overscroll-behavior:contain so
+reaching the end of a wing doesn't start scrolling the page behind it.
+
+This is the same trap already documented one screen up on `.wing` itself —
+"`1fr` means minmax(auto,1fr), and that auto minimum is what lets a track
+grow past its share" — met again in its other form, `auto` as a max.
+
+
+TESTS
+
+tablet-sidebar-collapse.test.js extended, asserted on the source since jsdom
+does no layout: the row .console spans must be shrinkable (a bare `auto`
+fails, with the message explaining why), both wings must be able to scroll,
+and .console must still span both rows — the layout assumption the whole
+fix rests on, so if that changes this stops silently being true.

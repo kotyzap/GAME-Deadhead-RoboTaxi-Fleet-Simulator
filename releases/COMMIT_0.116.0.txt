@@ -1,0 +1,63 @@
+v0.116.0 — two copy fixes: RAY beat 6's non-joke, and the $60,000/one-shift confusion
+
+Both from live play/screenshots. Batched into one version rather than one
+each, per Pavel's own steer this session: small text tweaks don't each need
+their own release.
+
+
+RAY BEAT 6 REPHRASED
+
+Old: "Ten eighty on the meter, eight ten in your pocket. That's the deal. It
+doesn't improve."
+
+Pavel: "Consider rephrasing. I never get the joke." There wasn't actually a
+joke to get — the spoken-number phrasing ("Ten eighty", "eight ten") just
+read like it was reaching for wordplay that wasn't there. Replaced with
+plain digits and a clearer point:
+
+New: "$10.80 on the meter, $8.10 in your pocket. That gap is the platform's
+cut — it never shrinks."
+
+
+THE $60,000/ONE-SHIFT CONFUSION
+
+Pavel, reading Dallas's city-arrival phone: "$60 000 dollars in Dallas? I
+need only make a shift in Dallas, do not I." He's right, and the copy didn't
+say so. garageWelcomeHtml() (shared by the old garage-welcome ray-card and
+the new city-arrival phone — see v0.110.0) prints the city's own scenario
+goal (c.goal.text, e.g. "Clear $60,000 unsupervised — and keep safety above
+70") directly beside the application requirement line, with nothing marking
+them as two unrelated bars:
+
+  - c.goal.text is the target for actually BEATING that city's scenario —
+    a real, much bigger ask.
+  - exp-<city>'s met() is gateMet('shift1@<city>') — ONE finished shift,
+    full stop. Nothing about cash, nothing about safety.
+
+Reading both in the same paragraph made it look like the $60,000 was a
+prerequisite for the application line. Added one sentence making the size
+difference explicit: "The application itself needs far less: finish one
+shift here and it's another line on your application: ..." — right before
+naming the real requirement, so nobody has to infer the gap from two
+unrelated numbers.
+
+Fixed at the one shared function, so both surfaces that read it
+(garageWelcomeHtml() via the old ray-card path, and cityArrivalHtml() via
+the new phone) picked up the fix automatically — no separate copy to keep
+in sync.
+
+
+TESTS
+
+No test hardcoded either piece of old copy (garage-welcome.test.js and
+city-arrival.test.js both check for the presence of the city name, the
+requirement name, and the three car-acquisition doors — not exact
+sentences), so nothing needed updating. Full relevant suite re-run clean.
+
+
+FILES
+
+  deadhead.html              RAY beat 6 rewritten; garageWelcomeHtml() gains
+                             one clarifying sentence ahead of the exp-<city>
+                             requirement name
+  deploy/public/index.html   mirrored (parity checked)

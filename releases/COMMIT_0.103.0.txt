@@ -1,0 +1,91 @@
+v0.103.0 — the app icons are toggles now, and Paolo says your name properly
+
+Two bugs from one Pavel screenshot, plus a note about the thing he expected to
+see and could not, because it is not built yet.
+
+
+"CLICKING ACTIVE TROPHIES ICON SHOULD TOGGLE THE MODAL VIEW"
+
+The .t-app icons have carried aria-pressed since they stopped being
+decoration, so they already LOOK like toggles: the ring fills, the label goes
+white. They never toggled back. A second click on an open panel fell through
+to showInConsole() or openTrophies(), and both early-returned with a
+bringIntoView() and nothing else — so the lit state was a promise the control
+would not give back. Same complaint as the control-strip audit
+(deadhead_control_audit_2026_07): a control whose appearance and behaviour
+disagree.
+
+Fixed once, in the shared .t-app click listener, ahead of every per-button
+branch — rather than in each of showInConsole()/openTrophies()/openDodge().
+One rule in one place, the same argument that put the seen-guard inside
+rayShow() in v0.100.0.
+
+THE SUBTLE HALF IS ORDER. "Opening what is already open" had real side
+effects: a trophy can land while Trophies is on screen, and awardAchv()
+repaints the grid WITHOUT marking it seen, so the badge is live. If a closing
+click skipped achvMarkSeen()/paintAchvBadge(), the badge would keep claiming
+unread about something the player had been looking straight at. Same for the
+application panel's own badge. The close path runs both before closing, and
+there is a test that awards a trophy while the panel is open and then closes
+it by icon.
+
+Also asserted, because it would be an easy thing to break: clicking a
+DIFFERENT icon still switches rather than closing, and both the corner X
+(#dh-cp-close, for panels) and Trophies' own #tr-close still work.
+
+
+"YOU'RE john, I'M TOLD."
+
+Paolo's beat-1 greeting, to a signed-in player whose username is lowercase.
+
+PROFILE.name is a USERNAME, and lowercase is the normal, correct thing to
+type there. It is right in every other place it appears — the Saves list, the
+leaderboard, the report's driver line — because in all of those it IDENTIFIES
+an account. It is only wrong in the one place it is used as a form of
+ADDRESS, which is Paolo's mouth. A person saying your name out loud does not
+say it in lowercase.
+
+Fixed at the {NAME} token via a new sayName(), NOT in PROFILE.name.
+Deliberately: rewriting the stored name would change the identity the cloud
+save and the leaderboard are keyed on in order to fix a display problem.
+
+Only the first character is touched. "mcCloud" becomes "McCloud" and stays
+otherwise as typed, rather than being title-cased into something the player
+never entered.
+
+
+NOT A BUG: "I DO NOT SEE ANY INTRO WITH PHOTO OF THE AD FROM PAOLO"
+
+Correct, and expected — the prologue is not built. It is storyplan.md §3.1
+and step 2 of §8's order; only §4 (the beat-scope split and the Paolo switch)
+has shipped so far. Today's opening still goes splash -> intro video ->
+account card -> garage, with beat 1 arriving alongside the garage. What is
+missing is everything before that: the lost job, the father's reference, the
+poster on the pole (northstar-ad-poster.jpg), Paolo's dealership, and the
+sponsorship fork.
+
+Worth stating plainly in a release note so it is not diagnosed as a
+regression later.
+
+
+TESTS
+
+New test/nav-toggle.test.js, 31 checks: open/close/open on Trophies and on a
+panel-backed icon, aria-pressed following the real state, Map relighting on
+close, switching-is-not-toggling, both Close buttons, the mark-seen side
+effect surviving a closing click, and sayName's four cases including the
+stored name being left alone.
+
+PROFILE and playerName are now exposed on DH_ACT1 so the last of those is a
+real assertion — the first version of the test passed against the default
+"Player", which is already capitalised and therefore proved nothing.
+
+
+FILES
+
+  deadhead.html                    .t-app toggle branch, sayName() + rayFill,
+                                   DH_ACT1: CP/closeConsolePanel/PROFILE/
+                                   playerName/sayName
+  deploy/public/index.html         mirrored (parity checked)
+  deploy/test/nav-toggle.test.js   new
+  deploy/package.json              added to the test chain

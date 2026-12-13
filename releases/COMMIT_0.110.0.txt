@@ -1,0 +1,103 @@
+v0.110.0 — city-arrival phone, and the Read button bug live players actually hit
+
+TWO PIECES: a real feature Pavel asked for after seeing the prologue render,
+and a fix for a bug he caught on the live 0.109 build via screenshot.
+
+
+CITY ARRIVALS NOW USE THE PROLOGUE'S PHONE
+
+Pavel, having just watched the prologue render in Chrome: "I love these
+screens, can we use them e.g. in between the Cities, so Paolo can motivate
+player. It is nice transition, and it can be 1/9 2/9 etc." Then, unprompted,
+two portraits he'd generated — Paolo standing beside the badged car in Miami
+and in Dallas: "Great for in between cities messages and player motivation."
+
+Three questions, all answered with the recommended option:
+
+TRIGGER — the phone REPLACES rayGarageWelcome()'s old ray-card outright
+rather than running alongside it. openGarage()'s existing condition is kept
+verbatim (same excluded cities — Austin has its own opener, SF is the
+finale — same S.ray.skipped guard, same markGarageWelcomed() latch); only
+WHAT is shown at that moment changed, not WHEN.
+
+THE COUNTER — n of REQS.length, read live off appMetList(), not a hardcoded
+city count. That pattern has rotted before (the achievements funnel bug), and
+this ties every arrival back to the Supervising Driver application — the
+spine of the whole story — instead of duplicating the city tab strip the
+player can already see.
+
+THE FALLBACK — CITY_PAOLO_PHOTO holds only Miami and Dallas today, because
+those are the only two portraits that exist. Any other city falls back to
+prologueOfficeArt(), the same SF day/night office pair the prologue already
+uses, so no city has a hole waiting for art and each upgrades quietly the
+moment a new portrait is added to the table.
+
+garageWelcomeHtml() itself — city name, goal.text, the three doors into a
+first car, the exp-<city> requirement, the manufacturer competency deal — is
+untouched and embedded verbatim inside cityArrivalHtml() rather than
+duplicated, so the two screens' copy can never drift apart.
+
+"Got it" replaces "Decline" as this card's label on the shared footer button
+— there is nothing left to decline once the player has already accepted the
+job by playing this far, and the button does the identical dismiss either
+way; the label just has to stop implying a choice that no longer exists.
+
+
+THE READ BUTTON HAD NO VISIBLE BACKGROUND (found via a live 0.109 screenshot;
+Pavel: "Check the Read blue button. this is in V0.109")
+
+The screenshot showed Read as bare unstyled text and Decline as a dominant
+wide grey pill — the opposite of the intended layout, where Read (the
+primary action) should read as an obvious blue button and Decline should be
+sized to its own label.
+
+Root cause: `.pro-btn{width:100%}` was a leftover CSS rule from when
+`.pro-foot` only ever held one full-width button. Flexbox resolves
+`flex-basis:auto` from an item's own `width` property when one is set — so
+both Read AND Decline were demanding 100% of the row's width as their basis.
+Decline's `flex-shrink:0` meant it refused to give any of that back;
+Read's `flex-shrink:1` absorbed the entire resulting overflow alone, being
+squeezed down to a barely-visible sliver — which is exactly why its accent-
+blue fill was imperceptible in the screenshot.
+
+Fixed with explicit `width:auto` on both button classes (so the shared rule
+can no longer feed a `width` into their flex-basis calculation) and Read's
+flex-basis changed from `auto` to `0%` (so it grows from nothing to fill the
+remaining row, rather than starting from a phantom 100% demand it then has to
+shed). Decline keeps `flex:0 0 auto` and its own padding, unaffected.
+
+
+TESTS
+
+garage-welcome.test.js rewritten for the new trigger: every assertion that
+checked S.ray.cur==='garagewelcome' or interacted with the old #ray-skip
+button now checks #prologue's hidden state and clicks #pro-decline instead.
+The welcome-copy checks (mentions the city, quotes goal.text, all three car
+doors, the exp-<city> requirement, the competency deal) are untouched, since
+garageWelcomeHtml() itself didn't change. All 25 checks pass.
+
+New city-arrival.test.js (18 checks): CITY_PAOLO_PHOTO's per-city portraits
+for Dallas/Miami, the office-art fallback for any other city (proven against
+two different uncovered cities plus an unrecognised id, so it can never
+throw), the live n/REQS.length counter (including that it moves when a
+requirement newly becomes met, and that cityArrivalHtml() embeds
+garageWelcomeHtml() verbatim rather than forking the copy), and the
+once-per-city latch — including confirming that newFleet()'s own start()
+sequence opens the garage and shows the phone immediately on arrival, before
+any explicit openGarage() call.
+
+Both wired into deploy/package.json's test chain.
+
+
+FILES
+
+  deadhead.html                  CITY_PAOLO_PHOTO, cityArrivalArt(),
+                                 cityArrivalHtml(), showCityArrival(),
+                                 rayCheck()'s garage-welcome branch now calls
+                                 showCityArrival() instead of
+                                 rayGarageWelcome(), .pro-foot .pro-btn /
+                                 .pro-btn-alt width:auto fix
+  deploy/public/index.html       mirrored (parity checked)
+  deploy/test/garage-welcome.test.js   rewritten for the new trigger
+  deploy/test/city-arrival.test.js     new, 18 checks
+  deploy/package.json             both test files wired into npm test

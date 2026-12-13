@@ -1,0 +1,19 @@
+v0.124.3 — acceptance rate no longer punishes offers no car could take
+
+CONTEXT
+
+Headless sims (docs-plans/proto/dh-decline-sim.js) showed a 2-car fleet that
+accepts every offer it can serve still sinks to a 40-50% acceptance rate
+(volumeMult 0.4-0.75), purely from offers that time out while both cars are
+busy. The new player's rating was being wrecked by something they could not
+control.
+
+CHANGES
+- declineOffer(): if pickCar(o) finds no car (all busy with full queues,
+  charging, or too flat), the offer is walked back out of p.offered — for a
+  timeout and a player decline alike. It still counts as unserved demand.
+- The 3-second decline grace window is unchanged (Pavel: keep it); it is
+  skipped when the no-car walk-back already applied, so nothing is walked
+  back twice.
+- smart-dispatch.test.js: grace-window sections now run with one idle car;
+  new section 3 covers the no-car cases.

@@ -1,0 +1,35 @@
+v0.78.0 — SF Bay speed unlock + Supervised-permit fare bonus
+
+Two independent tuning changes to the "Supervised" side of the game.
+
+1. SF Bay's 4x/20x speed lock is removed. `CITIES.sf.soloSeat` still caps
+the fleet at 1 car and still pays the daily CFG.soloStipend — those are
+the parts of the "I am the car" framing worth keeping. The permanent 1x
+clamp (setSpeed()'s `if(currentCity().soloSeat&&v>1) v=1;`) just made SF a
+chore, so it is gone: `paintSoloSeat()` no longer disables the 4x/20x
+segmented buttons or caps the speed slider's max, and the Paolo advisory
+that used to claim "the clock cannot run ahead of you" had that line
+removed so it doesn't contradict the new behavior. `paintSoloSeat()` is
+kept as a deliberate no-op (its call site is still wired up) rather than
+deleted, in case a future soloSeat-flavoured restriction on something
+other than speed wants the same hook.
+
+2. New `permitFareMult()`: while `S.permit === 'Supervised'` (the base
+tier, Austin and SF Bay today), fares get a +15% bonus — the manufacturer
+paying a premium for supervised operation, offsetting the operational
+discipline of that tier versus the looser pricing Unsupervised cities
+(Dallas/Miami/Tampa/Orlando) get away with. Applied as a multiplier
+alongside `S.fareMult`/`S.surge` at both fare-computation sites
+(spawnRides()'s real offer spawn and guideForceOffer()'s scripted Day-1
+ride), so it scales with trip length like every other city multiplier.
+The check is a strict `==='Supervised'` string match — `checkSafety()`'s
+'Under review' penalty state is a different string, so the bonus turns
+off the instant safety drops below 65 and resumes on its own once safety
+recovers back above 70 and S.permit reverts to 'Supervised'. No separate
+flag needed.
+
+New test/permit-fare-bonus.test.js covers the bonus's on/off behaviour
+across all four combinations (Supervised, Under review, Unsupervised,
+recovery). test/soloseat.test.js's speed-lock assertions were flipped to
+assert the lock is gone rather than that it works; its fleetCap/stipend
+coverage is untouched.

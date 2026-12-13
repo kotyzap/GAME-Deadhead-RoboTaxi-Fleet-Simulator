@@ -1,0 +1,45 @@
+v0.121.1 — "New fleet" no longer wipes the shared company cash
+
+BUG
+
+The Resume/New fleet boot dialog's "New fleet" button (#rs-new) is scoped
+to the current city only — Store.del('auto') is rewritten by physKey() to
+'auto:'+S.city, so it only ever deletes that one city's own save key.
+Every other city's save is untouched.
+
+But it called newFleet(S.city) with no opts, and newFleet() resets BOTH
+S.cash and PROG.companyCash to CFG.startCash whenever opts.keepCompanyCash
+is not set — then saves that immediately via progSave(), called inside
+newFleet() itself. PROG.companyCash is the one balance shared across every
+city (companyplan.md), not a per-city field, so restarting one city's
+fleet silently zeroed the money earned in every OTHER city too, the moment
+the dialog's "New fleet" button was pressed — discovered while auditing the
+new Exit/Tutorial topbar buttons this session, not caused by them.
+
+FIX
+
+$('rs-new')'s handler and the outer bootResume() catch-all fallback
+(reached if the whole progLoad/profileLoad/historyLoad/Store.get chain
+throws) now both call newFleet(S.city,{keepCompanyCash:true}) — the same
+flag switchCity()'s own three resume-failed fallbacks already used. This
+was the one newFleet() call site still missing it. A genuinely brand-new
+player (no PROG.companyCash yet) is unaffected: newFleet()'s own guard
+(`opts.keepCompanyCash&&typeof PROG.companyCash==='number'`) falls back to
+CFG.startCash exactly as before when there is no existing balance to keep.
+
+TESTS
+
+version.test.js re-run clean. No existing suite exercised #rs-new's cash
+behavior specifically; manually verified in a jsdom harness: two cities
+each earn cash, "New fleet" is fired on one of them via #rs-new, and
+PROG.companyCash (read from the OTHER, untouched city's own view) is
+unchanged, while the reset city's own fleet/day/log still reset exactly as
+before.
+
+
+FILES
+
+  deadhead.html               newFleet(S.city,{keepCompanyCash:true}) at
+                              #rs-new's click handler and bootResume()'s
+                              outer .catch(); VERSION 0.121.1
+  deploy/public/index.html    mirrored (parity checked)

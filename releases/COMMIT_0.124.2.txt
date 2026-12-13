@@ -1,0 +1,23 @@
+v0.124.2 — satellite map: no more white tile grid while following a car
+
+CONTEXT
+
+Pavel: "the grid of photo map is blinking when car is moving and frame is so
+visible." Reproduced live on game.deadhead.cc (0.124.1) in a browser with two
+Leaflet maps side by side, both panned with the exact follow-cam call
+(panTo, 0.2 s, easeLinearity 1, every 200 ms) over Esri World Imagery:
+the live config drew a light grid at every tile seam; the candidate showed none.
+
+CAUSE
+
+#map's background is var(--map-bg) = #DFE3E7 (light grey). Satellite tiles
+are dark. Leaflet leaves hairline sub-pixel gaps between tiles while
+translating, and new tiles fade in from opacity 0 (fadeAnimation) — both
+expose the light background, so continuous panning = a flickering white grid.
+
+CHANGES
+- #map.map-sat{background:#1E2421} — dark under satellite only; standard
+  (OSM, light tiles) keeps the light background.
+- L.map(..., {fadeAnimation:false}) — tiles appear, they don't fade from clear.
+- L.tileLayer(..., {keepBuffer:6}) — more preloaded tiles around the view so
+  the follow-cam pans onto tiles that are already loaded.

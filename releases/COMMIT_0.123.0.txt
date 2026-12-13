@@ -1,0 +1,97 @@
+v0.123.0 — Paolo has a face in Austin, and he is visibly there for the ending
+
+CONTEXT
+
+Every city in the arc greets the player with a photograph of Paolo standing
+beside a robotaxi in that city — CITY_PAOLO_PHOTO, rendered by
+showCityArrival(). Two cities never got one, because showCityArrival() is
+gated `S.city!=='austin' && S.city!=='sf'`: Austin has its own scripted RAY
+tutorial as its opener, and SF is the finale.
+
+Those are the two cities where it mattered most. Austin is where the player
+actually MEETS him — beat 1 is literally "My name is Paolo Cortez" — and
+until now the player had no idea what he looked like until they reached
+Dallas. And rayFinale() has him say "I drove out here to watch you sign it"
+on a card that showed the contract, the career record, and no sign of the man
+saying it.
+
+Pavel supplied portraits for both (2026-08-01).
+
+CHANGES
+
+CITY_PAOLO_PHOTO gains `austin` and `sf`, completing the set at six. Neither
+is read by showCityArrival() — the gate above is unchanged and these two
+cities still never reach it. They live in the table because it is the registry
+of "Paolo's portrait for city X", and the two new call sites read from it
+rather than hardcoding a filename each. If the arrival gate is ever relaxed,
+both entries already work.
+
+RAY beats can now carry a photograph. Beat 1 gains `pic:'austin'` (a table
+key, not a path) plus its own `picAlt`. rayShow() renders it after rayFoot();
+tutShow() mirrors that, so the on-demand tutorial replay shows the same beat
+the player saw the first time rather than a version with the portrait
+silently missing.
+
+rayFinale() shows his San Francisco portrait, captioned "He drove out. That
+is him, outside, waiting." — the evidence for the one line in that card that
+is about him instead of about the player.
+
+New helper rayPhoto({src,cap}, alt) is the single way a photograph enters the
+#ray-pic slot. alt is a separate required argument on purpose: the caption is
+Paolo's voice and would be useless alt text.
+
+PHOTO MODE — a latent bug fixed on the way past
+
+#ray-pic img was written for the ko-fi QR code: 164x164 square, on #fff, with
+image-rendering:pixelated so a downscaled QR keeps hard module edges and stays
+scannable. All three are wrong for a photograph, and the job-ad cards
+(rayAppOffer1/rayAppOffer2) have been inheriting all three since v0.83.0 — a
+downscaled photo under image-rendering:pixelated is visibly crunchy.
+
+Rather than touch the QR path, photographs now opt in: rayPhoto() adds
+.photo, and `#ray #ray-pic.photo img` restores image-rendering:auto, switches
+to a 3:4 portrait crop with object-position:50% 22% to keep the face in frame
+when a 900x1200 source is cropped, and drops the white plate for a neutral
+one that works in both themes. rayFoot() removes .photo alongside its
+existing hidden=true reset — it is already the one choke point every card
+mode passes through, so the QR cannot inherit a photograph's crop the first
+time it opens after the finale.
+
+The job-ad cards are NOT switched to rayPhoto() in this change. They would
+benefit (that is the crunchy-photo bug above), but rayAppOffer2's caption is
+computed live from appMetList() and rerouting it is a behaviour change to the
+north-star funnel, which this commit has no business making. Left as a
+follow-up.
+
+ASSETS
+
+paolo-austin.jpg and paolo-sf.jpg, 900x1200, ~205KB each, in the repo root
+AND deploy/public/ (both are required — the root copy is what deadhead.html
+resolves against when opened directly, the public copy is what the Worker
+serves). Same dimensions and encoding as the four existing portraits.
+
+TESTS
+
+npm test — full suite green. check-parity clean. New
+test/paolo-portraits.test.js asserts: all six portraits exist in both
+locations at a plausible size; CITY_PAOLO_PHOTO covers every city in CITIES
+with no dangling filename; beat 1 carries pic+picAlt and the key resolves;
+rayShow() and tutShow() both render it; rayFinale() calls rayPhoto with the
+sf entry; rayFoot() clears .photo so the QR cannot inherit photo mode.
+
+FILES
+
+  deadhead.html                   CITY_PAOLO_PHOTO +austin +sf; rayPhoto();
+                                  #ray-pic.photo CSS; RAY beat 1 pic/picAlt;
+                                  rayShow/tutShow pic support; rayFinale
+                                  portrait; VERSION 0.123.0
+  deploy/public/index.html        mirrored (parity checked)
+  paolo-austin.jpg                new
+  paolo-sf.jpg                    new
+  deploy/public/paolo-austin.jpg  new
+  deploy/public/paolo-sf.jpg      new
+  deploy/test/paolo-portraits.test.js  new
+  deploy/package.json             test script + paolo-portraits.test.js
+  docs/index.html                 website: Paolo's portrait rotates through
+                                  all seven (NYC + six cities), each with a
+                                  sourced fact about that city's taxi trade

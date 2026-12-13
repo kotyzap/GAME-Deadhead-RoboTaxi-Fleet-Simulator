@@ -41,7 +41,7 @@ function check(label, cond, detail) {
 function loadPredicate() {
   const src = fs.readFileSync(SRC, 'utf8');
   const pieces = [];
-  for (const name of ['LB_MAX_NET', 'LB_MAX_NET_PER_H', 'LB_TOP_N']) {
+  for (const name of ['LB_MAX_NET', 'LB_MAX_NET_PER_H', 'LB_TOP_N', 'LB_EXCLUDE_USERS']) {
     const m = src.match(new RegExp('^const ' + name + '\\s*=\\s*([^;]+);', 'm'));
     if (!m) throw new Error('could not find const ' + name + ' in src/index.js');
     pieces.push(`const ${name} = ${m[1]};`);
@@ -49,17 +49,24 @@ function loadPredicate() {
   const fn = src.match(/^function lbPlausible\(\)\s*\{[\s\S]*?^\}/m);
   if (!fn) throw new Error('could not find function lbPlausible() in src/index.js');
   pieces.push(fn[0]);
-  pieces.push('({ lbPlausible, LB_MAX_NET, LB_MAX_NET_PER_H, LB_TOP_N })');
+  /* improve01236 #6: the board statement itself now lives in lbSql(), so
+     the test runs the real query rather than a hand-kept copy. */
+  const q = src.match(/^function lbSql\(\)\s*\{[\s\S]*?^\}/m);
+  if (!q) throw new Error('could not find function lbSql() in src/index.js');
+  pieces.push(q[0]);
+  pieces.push('({ lbPlausible, lbSql, LB_MAX_NET, LB_MAX_NET_PER_H, LB_TOP_N })');
   return vm.runInNewContext(pieces.join('\n'));
 }
 
-const { lbPlausible, LB_MAX_NET, LB_TOP_N } = loadPredicate();
+const { lbPlausible, lbSql, LB_MAX_NET, LB_TOP_N } = loadPredicate();
 
 const db = new DatabaseSync(':memory:');
 db.exec(fs.readFileSync(SCHEMA, 'utf8'));
 
 db.exec(`INSERT INTO users (id, username, pw, created, last_seen)
-         VALUES ('u1','honest','x',0,0), ('u2','cheat','x',0,0)`);
+         VALUES ('u1','honest','x',0,0), ('u2','cheat','x',0,0),
+                ('u3','m3','x',0,0), ('u4','m4','x',0,0), ('u5','m5','x',0,0),
+                ('u6','m6','x',0,0), ('u7','m7','x',0,0), ('t1','TestUser','x',0,0)`);
 
 /* One helper so each case reads as the story it is testing rather than as
    28 positional columns. Defaults describe a perfectly ordinary shift; each
@@ -80,16 +87,7 @@ function shift(o) {
 }
 
 function board() {
-  return db.prepare(
-    `SELECT city, username, net FROM (
-       SELECT s.city AS city, u.username AS username, s.net AS net,
-              ROW_NUMBER() OVER (
-                PARTITION BY s.city ORDER BY s.net DESC, s.ts ASC
-              ) AS rn
-         FROM stats s JOIN users u ON u.id = s.user_id
-        WHERE ${lbPlausible()}
-     ) WHERE rn <= ${LB_TOP_N} ORDER BY city, net DESC`
-  ).all();
+  return db.prepare(lbSql()).all().map((r) => ({ city: r.city, username: r.username, net: r.net }));
 }
 
 console.log('leaderboard plausibility');
@@ -143,7 +141,8 @@ check('a losing shift is not listed', board().length === 1);
 /* The board is per city and capped. Six qualifying Miami shifts must yield
    exactly LB_TOP_N rows, ranked, without touching Austin's. */
 for (let i = 0; i < 6; i++) {
-  shift({ city: 'miami', gross: 1000 + i * 100, cost: 500, net: 500 + i * 100 });
+  shift({ user_id: ['u2','u3','u4','u5','u6','u7'][i], city: 'miami',
+          gross: 1000 + i * 100, cost: 500, net: 500 + i * 100 });
 }
 const b = board();
 const miami = b.filter((r) => r.city === 'miami');
@@ -154,6 +153,20 @@ check('miami is ranked high to low',
   JSON.stringify(miami));
 check('austin is unaffected by miami rows',
   b.filter((r) => r.city === 'austin').length === 1);
+
+/* improve01236 #6: ONE ROW PER PLAYER. Three better Austin shifts by the same
+   account must not push three rows onto the board — only the best one. */
+shift({ gross: 450, net: 300 }); shift({ gross: 500, net: 350 }); shift({ gross: 470, net: 320 });
+const austin = board().filter((r) => r.city === 'austin');
+check('a player holds at most one slot per city', austin.length === 1,
+  JSON.stringify(austin));
+check('...and it is their best shift', austin[0].net === 350, JSON.stringify(austin));
+
+/* improve01236 #6: test accounts never reach the public board, whatever
+   they score, case-insensitively. */
+shift({ user_id: 't1', gross: 3000, cost: 500, net: 2500 });
+check('LB_EXCLUDE_USERS are filtered out',
+  !board().some((r) => r.username === 'TestUser'), JSON.stringify(board()));
 
 if (failures) {
   console.error(`\n${failures} leaderboard check(s) failed.`);

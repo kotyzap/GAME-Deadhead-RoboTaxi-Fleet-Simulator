@@ -224,9 +224,11 @@ const src = fs.readFileSync(GAME, 'utf8');
   A.acquire('cab', 'buy');
   A.setHistory([histRow({ shiftNo: 1 })]);
   A.shiftReport();
-  check('the report body contains the chart and the legend',
+  /* improve01236 #22: the six-swatch legend is admin's — the report's SVG
+     labels each vertex in its own colour, so the key was a duplicate. */
+  check('the report body contains the chart and NOT the duplicate legend',
     /<svg/.test($('rp-body').innerHTML) &&
-    /rp-axkey/.test($('rp-body').innerHTML));
+    !/rp-axkey/.test($('rp-body').innerHTML));
   check('the chart is ABOVE the first stat row, as on admin\'s Cars cards',
     $('rp-body').innerHTML.indexOf('<svg') <
     $('rp-body').innerHTML.indexOf('Rides completed'));

@@ -1,0 +1,126 @@
+v0.102.0 — Paolo has an opinion about your trophies, and the count is
+readable
+
+Pavel, after we agreed the trophy-as-hiring-filter idea was solving a problem
+storyplan.md §5.2.1 already solves: "that was solving the same problem but
+Trophy section is underrated. Maybe Paolo should send some message when Trophy
+is achieved." Plus, separately: "change the color of the number of trophies.
+It is not visible."
+
+
+THE COUNT
+
+#tr-count carried the class .gar-cash, whose colour rule is
+`color:var(--text-2)` — a deliberately muted secondary — and whose only
+high-contrast rule is `.gar-cash b{color:var(--text)}`. Every other
+.gar-cash in the app has a <b> inside it. This one printed a bare
+`n + ' / ' + ACHV.length`, so the whole figure sat at secondary weight inside
+a panel heading.
+
+Now `<b>3</b> / 21`, with the held number in --gold — the panel's own earned
+colour, so the number matches the tiles it counts — and the total left muted,
+which as a side effect makes the two halves read as "mine / all". --gold is
+already contrast-checked against --sheet in both themes (see the :root note
+that darkened it past a true metallic gold for exactly this reason).
+
+
+PAOLO'S LINES — 12 OF THE 21
+
+New optional `paolo:` field on ACHV entries. Four decisions worth recording,
+because the obvious implementation of Pavel's ask would have been bad:
+
+1. NO MODAL. A card calls rayPause() and stops the sim. Twenty-one of those
+   is precisely the chattiness v0.100.0 spent a whole release removing, and a
+   trophy is a pat on the back rather than a lesson needing full attention.
+   These go to the Messages thread instead and interrupt nothing —
+   trophy-voice.test.js asserts S.ray.cur is untouched and #ray stays hidden.
+
+2. NOT ALL OF THEM. On 'first-car', 'net-500' or 'fleet-3' he would be
+   narrating a number the tile already states, which is how a character
+   becomes wallpaper. He speaks where he'd actually have something to say.
+
+3. THE FAILURES MATTER MOST, and this is the part worth having built.
+   'under-review' and 'repossessed' are the two moments a player feels worst
+   and were previously acknowledged by a toast and nothing else. A
+   forty-one-year cabbie who lost a car himself is the whole reason he is in
+   this game:
+
+     "They took one off me in '09. Off the street, while I was upstairs
+      eating. You keep going or you don't — there's no third thing."
+
+4. THE LINE STAYS ON THE TILE, forever. This is the half that actually
+   answers "underrated". Twenty-one tiles with nothing to come back for is a
+   checklist; the same twenty-one carrying somebody's voice is a scrapbook.
+   Rendered on .got tiles only — on an unearned one it is a spoiler, and on
+   an unearned SECRET one it would leak a trophy that deliberately hides even
+   its name.
+
+ONCE PER CAREER, FOR FREE. awardAchv() already early-returns when
+PROG.achv[id] is set, so PROG.achv IS the latch. No new flag, unlike the RAY
+beats which needed PROG.raySeen in v0.100.0. The test proves the latch is
+really PROG.achv by clearing it and watching the line re-arm.
+
+None of the twelve names a cash figure — §2.2's money rule
+(deadhead_paolo_numbers_2026_07). The hints already carry the numbers; he
+reacts to what the number meant. There is a test for it, because that rule
+has been broken before.
+
+
+paoloSay() — A MESSAGE WITH NO CARD
+
+rayRecord() reads the LIVE DOM on purpose, so it can only record something
+the player actually saw on a card. Trophy lines have no card, so they needed
+the other channel: same record shape, straight into PROG.thread, so
+renderThread() and the THREAD_MAX cap needed no changes.
+
+Two details that are easy to get wrong:
+
+- It deliberately does NOT set rayMsgLive. rayRecord() overwrites the last
+  thread entry when rayMsgLive matches, so leaving a card-less message "live"
+  would let the next real card silently replace it. There is a test that
+  awards a trophy, opens beat 3, and asserts the card APPENDED.
+
+- It pulses the panel with flashSection('panel-comms'), NOT flashNav(). The
+  Comms nav button has no id — it is addressed by data-panel — so flashNav
+  would have silently found nothing and pointed at nobody. Exactly the class
+  of dead affordance the control-strip audit was about. #msg-tag already
+  carries a live count from render(), so the number needed nothing.
+
+Muting Paolo (v0.100.0's Gear switch) silences all of this — thread and tile
+both — while still awarding the trophy. Turning the tutor off is not opting
+out of the game.
+
+
+A PROCESS NOTE, RECORDED BECAUSE IT COST TIME
+
+I first tried to insert twelve `paolo:` fields with a regex over the ACHV
+array and made a mess of it twice — the field landed between `id:` and
+`name:`, wrecking the column alignment, and then a second regex meant to
+revert it ate closing braces instead. Recovered by lifting the whole clean
+ACHV block out of deploy/public/index.html (which had not been mirrored
+since 0.101.0 and was therefore an intact copy), splicing it back, and then
+making twelve ordinary hand edits.
+
+The lesson is not "regex is bad", it is: DO NOT pattern-edit a structured
+literal whose formatting carries meaning. The parity mirror doubling as an
+accidental backup is worth knowing about, but it is luck, not a strategy.
+
+
+TESTS
+
+New test/trophy-voice.test.js, 34 checks: the no-modal guarantee, the
+once-per-career latch, a no-line trophy staying silent, the mute switch
+covering both surfaces, earned-only rendering, secret non-leakage, the count's
+<b> and its token-only colour, no cash figures anywhere, and the
+paoloSay/rayRecord interaction.
+
+
+FILES
+
+  deadhead.html                     ACHV paolo: fields + header note,
+                                    paoloSay(), awardAchv() hook,
+                                    renderAchvList() tile line + <b> count,
+                                    .tr-paolo and #tr-count CSS
+  deploy/public/index.html          mirrored (parity checked)
+  deploy/test/trophy-voice.test.js  new
+  deploy/package.json               added to the test chain

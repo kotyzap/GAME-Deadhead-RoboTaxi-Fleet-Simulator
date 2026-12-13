@@ -1,0 +1,54 @@
+v0.123.2 — beat 4 waits for a real offer; beat 5 merged into it
+
+BUG
+
+Pavel, 2026-08-01, live screenshot: beat 4 up ("Three numbers on every
+offer... Watch the third one."), spotlighting an Offers panel that read
+"0 offers... Waiting for offers." rayReady(4) only checked
+livePlatforms().length>0 — a platform connected, not an offer actually
+existing — so the beat explaining how to read an offer routinely had
+nothing concrete to point at. Beat 5 (the very next card, same spotlight
+target, "Forty-five seconds to decide...") already waited on the real
+condition (S.offers.length>0), which is exactly why it always landed on a
+visible offer while beat 4 right before it often didn't.
+
+Pavel: "in the 4th message we should see the offer as well. there is also
+fifth message so how about merging them."
+
+FIX
+
+Beats 4 and 5 are merged into one card (still numbered 4): beat 4's "three
+numbers" / "watch the third one" text, followed by beat 5's "forty-five
+seconds" line. rayReady(4) now requires livePlatforms().length>0 AND
+S.offers.length>0 — the same condition beat 5 used to gate on — so an
+actual offer is always on screen when this plays.
+
+n:5 is removed from RAY[] and from DAY1_ORDER. guideForceOffer() — which
+used to force an offer into existence at beat 5's slot in the scripted
+Day-1 walkthrough if none had appeared organically — now fires at beat 4's
+slot instead, one step earlier, since that is where the requirement moved.
+
+Beat numbers 6-15 are untouched; only n:5 is gone. This does not renumber
+anything after it — DAY1_ORDER and every raySeen()/PROG.raySeen lookup key
+on the literal beat number, not on array position, so removing one entry
+mid-array does not disturb the rest. An existing player who has already
+seen the old beat 5 but not beat 4 simply never sees that half of the copy
+again — the same category of harmless drift as any other merged or dropped
+line in this file's history.
+
+TESTS
+
+New test/offer-beat-merge.test.js: RAY[]/DAY1_ORDER both reflect the merge
+with no dangling n:5; rayReady(4) is false with a live platform but no
+offer and true once one exists; guideCheck() at beat 4's DAY1_ORDER slot
+forces a real offer into existence and fires beat 4 immediately. Full suite
+green (73 files). check-parity clean.
+
+FILES
+
+  deadhead.html                    RAY[] beat 4/5 merge, rayReady(4),
+                                   guideCheck()/guideForceOffer() call site,
+                                   DAY1_ORDER; VERSION 0.123.2
+  deploy/public/index.html         mirrored (parity checked)
+  deploy/test/offer-beat-merge.test.js  new
+  deploy/package.json              + offer-beat-merge.test.js in test script

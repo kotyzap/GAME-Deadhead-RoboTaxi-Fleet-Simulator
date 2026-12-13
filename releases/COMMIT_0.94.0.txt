@@ -1,0 +1,112 @@
+v0.94.0 — Paolo's messages become a real thread (and two shipped bugs
+found on the way)
+
+Pavel's ask: make Paolo's messages work like a phone — text, photos and
+video, in a conversation you can scroll back through. Step one of that,
+and the foundation the SF finale will be built on top of.
+
+
+WHAT WAS ACTUALLY WRONG
+
+Paolo's card was write-once-then-gone. #ray-text got overwritten by the
+next card and the previous message existed nowhere at all. The Messages
+panel LOOKED like a history, but it was reconstructed from S.ray.seen —
+so it only ever held the 15 scripted RAY[] beats, each stamped
+"Ray · 4 of 15" like a numbered tutorial step rather than something a
+person sent you. The job ad, the rejection letter, the interview, every
+city unlock, the garage welcome and every piece of advice vanished the
+instant they were dismissed. Roughly half of what Paolo says in a full
+run could never be read twice.
+
+
+THE THREAD
+
+New PROG.thread: every message he has ever sent, in order, capped at
+THREAD_MAX (60) because it rides in the 'progress' cloud slot and a
+D1 write is not free.
+
+On PROG rather than S deliberately. newFleet() rebuilds S.ray.seen to []
+on EVERY city by design — that reset caused a real bug once already
+(v0.91.0, Paolo's Day-1 script replaying in Dallas) — and a conversation
+that forgets itself the moment you open a new city is not a conversation.
+
+rayRecord() reads the LIVE DOM rather than taking the text as an
+argument, which is the whole trick: what it stores is necessarily what
+the player actually saw — tokens already filled by rayFill(), captions
+already resolved. It cannot drift from the card the way a parallel "also
+log this" string would, and that drift is not hypothetical: the Messages
+panel shipped raw {NAME}/{CASH} on screen once (fixed 2026-07-30).
+
+It is called explicitly by all 14 card functions rather than from inside
+rayPause(), which early-returns when a card is already open — chained
+cards (the ad chaining off a city unlock, appoffer1 -> appoffer2) would
+otherwise go unrecorded. Explicit call sites rot, so the test counts
+rayRecord() sites against rayPause() sites and fails when a new card
+forgets. Re-recording an already-open card UPDATES it rather than
+duplicating: rayCityUnlocked() appends a promo sentence to a card already
+on screen, and the history should hold the message as it was finally
+read, not the half of it that existed when it opened.
+
+The Messages panel now renders that thread properly — avatar beside every
+message, day separators ("Today"/"Yesterday"/date), a real wall-clock
+time under each bubble, inline photos, newest at the bottom, scrolled to
+the bottom on open. Video is supported by the renderer (preload="none",
+per the intro video's own hard-won note about not opening a connection
+per clip) but nothing sends one yet.
+
+Bubble, avatar and who styling were ADDED to the existing shared selector
+lists rather than copied — that block's own comment says one place for
+the values, add a selector. city.test.js's "Paolo looks the same on every
+surface" check was extended to assert the third surface, which is what
+that test was always for.
+
+The panel also stopped re-rendering on every render() tick. It changes
+only when Paolo says something, which is rarer than 5x/second by orders
+of magnitude, so it draws from rayRecord() instead.
+
+
+TWO REAL BUGS, FOUND WHILE WIRING THE SAVE
+
+Both shipped earlier the same day, and neither would ever have announced
+itself:
+
+  - PROG.compPromoUsed (v0.90.0) and PROG.garageWelcomed (v0.91.0) were
+    written by their mark* functions — which dutifully called progSave()
+    — but progSave()'s payload literal listed NEITHER, and progApply()
+    read neither back. They were live for exactly one session and gone on
+    reload.
+
+  - Consequences: the per-city garage welcome re-fired every time you
+    reloaded, and — worse — markCompPromoUsed()'s one-shot door reopened,
+    so the discounted competency car could be bought again and again just
+    by reloading the page. A free-money exploit, silently.
+
+Same shape as the cloud slot-whitelist bug (deadhead_cloud_save_slots):
+the write looks correct at the call site and dies one layer down, with no
+error anywhere. progSave() now carries both (plus thread), progApply()
+reads all three back defensively, and thread-recorder.test.js asserts
+every one of them round-trips — the assertion that would have caught this
+on the day.
+
+
+TESTS
+
+New test/thread-recorder.test.js, 38 assertions: the rot-guard on record
+call sites; progSave/progApply round-trip for thread, compPromoUsed and
+garageWelcomed; that recorded text is the FILLED text and matches the card
+verbatim; re-record-updates-not-duplicates; photos captured; the thread
+surviving a city switch with every earlier message intact and in order
+(asserted as survival, not an unchanged count — a new city is allowed to
+add a message); the cap discarding oldest-first; and the panel rendering
+rows, avatars, times, day separators and an empty state.
+
+Full suite re-run clean.
+
+
+NEXT
+
+The SF finale on top of this: reaching SF's cash goal (the game's first
+real success state — S.over currently means bankruptcy and nothing else,
+and every city's goalMet is recorded but read by nothing) opens the
+contract Paolo sends, signed live with the player's own name.
+finale-contract.jpg is already in place for it.

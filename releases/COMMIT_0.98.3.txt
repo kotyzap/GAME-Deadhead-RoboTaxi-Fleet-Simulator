@@ -1,0 +1,66 @@
+v0.98.3 — Live activity gets a ceiling, and the phone stack can scroll again
+
+Following v0.98.2: "there are still some width where it breaks", with a
+narrow-window screenshot showing the in-car display running well past the
+bottom of the page. v0.98.2 fixed the grid ROW that the console sits in;
+this fixes the thing inside the console that was doing the pushing.
+
+
+THE ACTUAL GROWTH VECTOR
+
+.t-live — Live activity — is the LAST child of .t-side and carries flex:1,
+so it absorbs whatever the block above it leaves. That is exactly right
+while its parent has a definite height, and completely unbounded the moment
+the parent does not.
+
+And at the phone tier the parent does not: `.console{height:auto}` there, by
+design ("sized by its contents, never a fixed 920px"). So .t-live's own
+`flex:1; min-height:0; overflow-y:auto` had nothing to resolve against —
+instead of scrolling, the list simply grew, one row per event, and carried
+the whole in-car display down the page with it.
+
+Pavel's instruction was the right one: "define and limit live activity
+height."
+
+    .t-live{ ... max-height:52vh; }        /* every width */
+    .t-live{ ... max-height:34vh/svh }     /* phone tier, tighter */
+
+flex:1 is KEPT, so a bounded parent still fills normally and nothing changes
+on desktop. The cap only bites when something above it has gone unbounded —
+which is precisely when it should. The bound is explicit now rather than
+inherited from a chain of four ancestors that all have to stay correct.
+
+
+AND THE ONE THAT WAS WORSE
+
+At <=760px the layout collapses to a single stacked column, and
+`html,body{overflow:hidden}` with `.app{height:100%}` meant nothing in that
+column could scroll. Content past the fold was not merely below the fold —
+it was UNREACHABLE. No scrollbar, no gesture, nothing. Everything under the
+map was simply gone.
+
+`.ops` scrolls at that tier now (not `.app`, which would take the topbar
+with it), with overscroll-behavior:contain.
+
+Also added the `min-height:0` that `.t-side` never had — the standard flex
+correctness bit for a column that holds a scrolling child.
+
+
+TESTS
+
+tablet-sidebar-collapse.test.js extended: .t-live must declare a max-height,
+must still scroll, must still keep flex:1 (so the desktop case is not
+"fixed" by making it rigid), the phone tier must tighten it further, and the
+phone tier must make the stacked column scrollable — that last one with the
+failure message spelling out why, since "overflow:hidden on body plus
+height:100% on .app" is not something the next reader will reconstruct from
+a bare assertion.
+
+
+STILL OPEN
+
+Pavel reported this as breaking at more than one width. The phone case is
+understood and fixed; a mid-width screenshot (~1500px) also looked clipped
+and I could NOT reproduce a cause for it by reading the layout — at that
+tier .console is bounded by .ops and .t-inner clips rather than pushes. If
+it still misbehaves after this, the exact window width would pin it down.

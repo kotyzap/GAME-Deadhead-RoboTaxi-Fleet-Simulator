@@ -1,0 +1,69 @@
+v0.85.0 — Austin opens with your own car
+
+northstarplan.md §2.2, ship-order step 3. Independent of the application
+system (v0.83.0/v0.84.0) but pulling the same thread: the game's whole
+precarity theme should be visible in Austin's very first decision, not only
+in San Francisco's last one.
+
+
+THE CHANGE
+
+Austin's opening two-car garage now shows one extra, zero-price card
+alongside the paid catalogue — "Your car," the base Saloon, framed as the
+asset the player already owned before the layoff and is now pressing into
+commercial service. One click ("Register it — Yours — $0") runs it through
+the exact same acquire() path any other car uses, just with no cash debit:
+`S.cars[0].hold` ends up `'own'`, the car is mechanically identical to any
+bought/rented/financed car from that point on (fixedPerCar, effCap, the
+Keys achievement, autosave — all unchanged), and only the price and the
+card's own copy differ.
+
+The Saloon specifically, not the Cab: the catalogue already describes the
+Cab as purpose-built with no wheel or pedals — nobody personally owned one
+before a robotaxi company existed, so it fails "this was your car" on its
+own terms. The Saloon is the ordinary five-seat sedan a laid-off knowledge
+worker plausibly already drove.
+
+
+THE TRAP THIS AVOIDED
+
+Day-1 beat 1 fires on the literal condition
+`if(!raySeen(1)&&!S.ray.skipped&&!S.cars.length) rayShow(1)`. Pre-populating
+"your car" into S.cars before the garage ever opened would make that
+condition false at boot, for every new player, forever — the whole guided
+tutorial would silently never start. So this is a zero-cost GARAGE ACTION,
+not pre-placed state: S.cars.length goes from 0 to 1 only at the moment the
+player actually clicks, exactly where beat 1 already expects it to.
+
+The card itself only ever shows when `S.city==='austin' && S.shiftNo===0 &&
+!S.cars.length` — the same "no shift has ever been clocked on this city"
+fact `openingCapped()` already keys off, which is what keeps it from ever
+reappearing after a mid-game repossession leaves the fleet at zero (that can
+only happen once S.shiftNo>0).
+
+
+SHARPENS, DOESN'T REPLACE, THE TWO-CAR OPENING
+
+acquire('saloon','own') leaves the garage OPEN afterward (S.cars.length=1,
+OPENING_CAP still 2) exactly like any other first purchase — the player's
+real first choice becomes stay solo on the car they already have, or bring
+in a second one right away, a clearer version of the same trade-off
+deadhead_two_car_opening_2026_07 was built to offer, not a rewrite of it.
+
+
+TESTS
+
+New: test/own-car.test.js, 15 assertions, wired into npm test. Covers: the
+card is genuinely absent from S.cars at boot (not pre-populated); it renders
+only in Austin, only pre-first-car, only pre-first-shift; its button carries
+no cash test and is never disabled; acquire() debits nothing; the resulting
+car is mechanically a real Saloon with hold==='own'; the card disappears the
+instant a car exists; it never appears in any other city; and it never
+reappears in Austin once a shift has been worked, even at zero cars.
+
+
+NEXT
+
+northstarplan.md §8: Paolo's one opinion about the job (he thinks it's a
+step down), the per-city promo car tied to a met competency (§4a), and — not
+optional — the San Francisco rework itself (§7).

@@ -1,0 +1,73 @@
+v0.123.6 — the locked "Phoenix" tab is New York now
+
+CONTEXT
+
+PLANNED_CITIES held two graphic-mockup tabs — Phoenix and Las Vegas — dashed
+and permanently locked at the end of the strip, right after San Francisco.
+Neither has an economy, a geofence, or a scenario behind it; clicking either
+just shows one Paolo line.
+
+Pavel's call: rename the Phoenix slot to New York — Paolo's own city, the one
+he actually drove a cab in for forty-one years — in both the game and the
+website, and (on the website) move it to sit after San Francisco with the
+same locked treatment the game already gives it.
+
+CHANGES — game
+
+PLANNED_CITIES[0]: id 'phx' -> 'nyc', name 'Phoenix' -> 'New York', and
+Paolo's line rewritten to be personal rather than a rumor about a market
+Axiom might enter:
+
+  "New York. That's where I actually drove — forty-one years of it.
+  Nobody's running these cars there yet, and City Hall isn't in a hurry.
+  I'll believe it when I see one on my old corner."
+
+Position is unchanged: first in PLANNED_CITIES, so first among the locked
+tabs and therefore immediately after San Francisco, the last real tab. No
+render-path change — cityTabsHtml()/plannedCityMsg() are untouched, they
+just draw a different id/name/line now.
+
+CHANGES — website (docs/index.html)
+
+The Paolo portrait rotator's "New York" slide — the frame from before Austin,
+already the game's own visual grammar (his old-life portrait) — moved from
+FIRST to LAST in PAOLO_CITIES, and gained locked:true. Its tab now renders
+dashed with a padlock glyph, the same language PLANNED_CITIES uses in the
+game, so a visitor who has played Deadhead reads the two consistently.
+
+Deliberately NOT aria-disabled: the slide is real, sourced content (Paolo's
+actual taxi history), only the CITY isn't a place Deadhead can send you yet.
+Disabling it would make that content unreachable by keyboard, which is a
+different and wrong lock to put on it.
+
+The static pre-JS fallback markup (#paolo-pic/#paolo-city/#paolo-fact) was
+New York hardcoded; updated to Austin, PAOLO_CITIES[0] now that New York
+moved out of that slot.
+
+Guide note g1 and README's city-strip diagram/prose both said "Phoenix and
+Las Vegas"; both now say "New York and Las Vegas", with README adding the
+one-line reason (Paolo's own city).
+
+TESTS
+
+deploy/test/city.test.js: renamed 'phx' -> 'nyc' throughout, added a new
+check that New York is specifically the FIRST planned tab (i.e. immediately
+after San Francisco) rather than just "one of the two planned tabs" as
+before. Full suite (73 files) green, check-parity clean. Verified at runtime
+in a headless browser on both sides: the game's tab reads "🔒New York"
+between "🔒SF Bay" and "🔒Las Vegas" and shows the new line on click; the
+website's tab strip ends "...San Francisco  🔒 New York", arrow-key
+navigation from San Francisco lands on it, and the slide shows the New
+York portrait/fact correctly.
+
+FILES
+
+  deadhead.html                PLANNED_CITIES renamed/reworded; two comment
+                               updates (Phoenix -> New York); VERSION 0.123.6
+  deploy/public/index.html     mirrored (parity checked)
+  deploy/test/city.test.js     phx -> nyc; new "first planned tab" check
+  docs/index.html              PAOLO_CITIES reordered + locked:true; tab
+                               render gains .locked/lock glyph; static
+                               fallback markup swapped to Austin; guide note
+                               g1 updated
+  README.md                    city-strip diagram + prose updated

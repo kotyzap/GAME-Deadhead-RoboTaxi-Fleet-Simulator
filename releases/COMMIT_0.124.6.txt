@@ -1,0 +1,22 @@
+v0.124.6 — iPhone: tutorial cards scroll to their target; Paolo's phone buttons visible
+
+CONTEXT
+
+Pavel, iPhone screenshots of v0.124.5: "I do not see blue button to Accept
+messages", and "when Clock in message is displayed (and any Tutorial message)
+we are not moved to the reflected place."
+
+CHANGES
+- bringIntoView(): at <=1499px html,body are height:100% + overflow:auto, so
+  <body> is the scroll container and <html> never reports overflow. The guard
+  only checked <html> and returned early on every phone, so no Paolo card,
+  nav flash or dodge open ever scrolled the page. Now checks <body> too.
+  Desktop unchanged (neither root scrolls there).
+- #prologue (opening chat + city arrival): height from window.innerHeight via
+  --vis-h / syncVisH() instead of inset:0. On iOS the fixed overlay ran on
+  under the bottom browser toolbar and hid the Accept/Read + Decline row.
+- .pro-phone at <=420px: calc(100vw - 32px) (max view: - 28px) instead of
+  96vw/98vw, which plus #prologue's side padding was wider than the screen.
+- Checked in headless Chromium at 393x660 (Platforms panel 1212px -> 201px
+  from top on beat 3; phone 16..377px) and 1440 desktop (phone still 380px).
+  The toolbar overlap itself needs a real-iPhone check.

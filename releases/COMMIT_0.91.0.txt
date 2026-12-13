@@ -1,0 +1,74 @@
+v0.91.0 — Fix: Paolo's day-1 script replayed in Dallas; a real garage
+welcome takes its place
+
+Pavel caught this live: opening Dallas's empty garage for the first time
+showed Paolo's Austin-only beat 1 ("$515 and the car you already own —
+register that one and it costs nothing"), sitting right beside a garage
+that has no such option at all.
+
+
+THE BUG
+
+`openGarage()`'s `rayShow(1)` call only ever checked `raySeen(1)` /
+`S.ray.skipped` / `S.cars.length` — never `S.ray.guided`. `S.ray.seen` is
+rebuilt to `[]` by `newFleet()` on every single city, by design, so
+`raySeen(1)` goes false again the moment a player opens ANY new city's
+empty garage — Dallas included — and beat 1 replayed a script written
+specifically for Austin's own opening.
+
+
+THE FIX, AND THE FEATURE PAVEL ACTUALLY ASKED FOR
+
+Gated `rayShow(1)` on `S.ray.guided` too — only ever true in the one city
+running the scripted tutorial, so beat 1 can now never fire anywhere else.
+But a bug fix alone would have left Dallas's empty garage with NOTHING to
+say, which wasn't the ask either — Pavel wanted Paolo to actually talk
+about the new city: promote it, mention both real doors into a first car,
+and tie it back to the application.
+
+So: a new, one-shot-per-city "garage welcome" fires in its place for
+Dallas/Miami/Tampa/Orlando (Austin has its own opener already — v0.85.0's
+"your car"; SF's belongs to the not-yet-built rework, §7). Three parts,
+each reusing an existing source of truth rather than writing new copy that
+could drift from it:
+
+  - A short line establishing what makes this city different (new,
+    deliberately brief).
+  - The city's own `goal.text` — already written in Paolo's voice, read
+    straight off `CITIES[id].goal`.
+  - "Buy outright, finance, or rent — same three doors as always," plus,
+    when relevant, a line naming the exp-<city> requirement ("another line
+    on your application: 'High-volume corridor operations — Dallas.'") and
+    the competency deal mapped to this city (v0.90.0's COMP_PROMOS — "clear
+    Dallas's own bar... and there's a manufacturer deal waiting on a
+    Truck, here only").
+
+Tracked at the PROG level (`garageWelcomed`/`markGarageWelcomed`), not
+`S.ray.seen` — the whole bug was that per-city state resets on purpose;
+this needed to survive that reset instead of relying on it.
+
+
+TESTS
+
+New test/garage-welcome.test.js, 18 assertions — reproduces the exact bug
+(a real Dallas arrival, S.ray.seen genuinely empty, beat 1 must NOT fire),
+confirms the welcome fires instead and names the right city/requirement/
+deal, one-shot per city, "Later" dismisses safely without silencing Paolo
+for good, Austin/SF are excluded, and — the regression guard — a genuinely
+fresh Austin boot still gets beat 1 exactly as before.
+
+Fixed one real, expected collision in test/ray-pause-garage.test.js: its
+own "garage suppression" scenario had (unknowingly) been simulating
+`guided=false` to reach beat 1, which only ever worked because of the bug
+this release fixes. Corrected to simulate an actually-fresh Austin boot
+(`guided=true`/`day1Done=false`) for that one assertion, then switches back
+out of guided mode before the rest of the section's generic suppression
+checks, which are about the garage/report guard, not the Day-1 script.
+
+Full 58-file suite re-run clean.
+
+
+NEXT
+
+northstarplan.md §8: the San Francisco rework (§7) — marked not-optional —
+plus the ninth requirement's interview invitation that hands off into it.

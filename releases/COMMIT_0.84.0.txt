@@ -1,0 +1,67 @@
+v0.84.0 — The shift report becomes the Apply Form
+
+northstarplan.md §5. v0.83.0 shipped the application itself (nine
+requirements, the console panel, Paolo's ad, the rejection letter); this
+release makes the thing the player already reads every shift — the end-of-
+shift report — carry that same story forward, instead of leaving the
+application to live only behind a nav tab nobody is nudged toward.
+
+
+THE CHANGE
+
+Two small additions to shiftReport(), both pure and both gated on the same
+condition (PROG.app.offered):
+
+  - A one-line letterhead, prepended to every report from here on:
+    "Shift N · filed to your application · X of 9". A quiet reminder, not
+    a modal — the player is already reading their numbers; this just says
+    what they count toward.
+
+  - A wide block, appended once — the SAME nine rows the console panel
+    draws, shown only on a city's FIRST shift-off. Every later shift in
+    that city gets the one-line header and nothing more; the full résumé
+    read only belongs to the moment a new city's story actually needs it.
+
+Both return '' before Paolo's ad has ever fired, which turns out to need no
+extra bookkeeping at all: rayCityUnlocked() (and the ad chained onto it)
+already refuses to fire while #report is open, so Austin's own first shift-
+off — necessarily the very first report a player ever sees — always closes
+BEFORE the ad can have appeared. Gating both new pieces on PROG.app.offered
+is therefore sufficient by itself to keep Austin's opening report exactly as
+it was, with Dallas's first report (the first shift-off after the ad has
+fired) the first to carry either piece.
+
+"This city's first shift-off" needed no new flag either: S.shiftNo increments
+on clock-ON and a fresh city always starts at 0, so S.shiftNo===1 at report
+time is already the exact signal — the same fact gateMet('shift1@<city>')
+already relies on.
+
+
+NO SECOND COPY OF THE ROW LIST
+
+The console panel's renderApplication() was refactored (no behaviour change)
+to extract appRowsHtml() / appRowsSig() as standalone functions. The new
+report's wide block calls the SAME appRowsHtml() the panel uses — one
+definition of "what a requirement row looks like", not two that could quietly
+drift apart the way deadheadKm() once drifted from assign() before 0.81.0's
+pickCar() fix.
+
+
+TESTS
+
+Extended test/northstar.test.js (now 51 assertions, up from 39): the header
+and wide block are both empty before the ad has ever fired, even on a city's
+first shift-off; the header appears at 0/9 the instant the ad fires; the wide
+block appears on shiftNo===1 and disappears on shiftNo===2 in the same city
+while the header persists; and shiftReport() itself actually wires both
+strings into #rp-body (not just the pure functions in isolation). No
+behaviour change confirmed for Austin's own opening report.
+
+
+NEXT
+
+northstarplan.md §8, unchanged from v0.83.0's list: Paolo's one opinion about
+the job, the per-city promo car tied to a met competency (§4a), and — not
+optional — the San Francisco rework itself (§7). The nine thresholds still
+want a look at real play before comp-deadhead's 35% is called tuned rather
+than provisional.

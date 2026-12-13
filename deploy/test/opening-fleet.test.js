@@ -190,8 +190,13 @@ function loadableScript(html) {
     buyRich.classList.contains('avail') &&
     w.document.querySelector('#gar-cards button[data-get="cab"][data-how="rent"]')
       .classList.contains('avail'));
-  check('...and no row claims to be the only way in',
-    !/Available now/.test(w.document.getElementById('gar-cards').textContent));
+  // Scoped to the CATALOGUE cards only (excludes .owncar, added in v0.85.0):
+  // "Your car" is a deliberate, permanent exception to this rule — it always
+  // says "Available now" because it is genuinely free regardless of cash, not
+  // because it happens to be the sole affordable option this render.
+  check('...and no catalogue row claims to be the only way in',
+    !Array.from(w.document.querySelectorAll('#gar-cards .card:not(.owncar)'))
+      .some((c) => /Available now/.test(c.textContent)));
 
   // ---- the tutorial does not talk over the open garage --------------------
   A.newFleet('austin');

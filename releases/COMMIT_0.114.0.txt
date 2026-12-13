@@ -1,0 +1,48 @@
+v0.114.0 — paired text+photo prologue beats read together, in one tap
+
+Pavel, from three live screenshots of the poster, office, and car-photo
+beats: "send these two messages (those with photo) together after one read.
+So image and text together as one set of two bubbles."
+
+Before this version, every prologue beat was one tap = one bubble, even when
+a line of Paolo's text was clearly describing the photo immediately
+following it ("Here is why I am writing..." then the poster; "10 simple
+requirements..." then the office view; "I am already on that crew..." then
+Fox's forwarded car photo). The player had to tap once for the sentence and
+again for the picture it was already talking about.
+
+Three beats now carry BOTH a `t` string and a photo key (`pic`/`art`/`car`)
+on the same object. advance() renders both bubbles from a single tap — text
+first, photo second, the order they already read on screen — instead of
+splitting them across two taps. Beats with only one or the other are
+unaffected. The typing/online status-line behavior, the beep, and the
+per-beat delay are all unchanged; only the number of bubbles a single tap
+can produce changed.
+
+Nothing about WHAT gets shown changed — same three photos, same three
+lines of text, same order relative to each other — only how many taps it
+takes to see a described photo.
+
+
+TESTS
+
+prologue.test.js's bubble-count check could no longer assume 1 bubble per
+beat, so it's now computed from the beats array itself (1 bubble if only
+`t`, 1 if only a photo key, 2 if both) rather than a bare beats.length
+comparison — this way it won't go stale the next time a beat gains or loses
+a pairing. Added a companion check asserting at least one beat really is a
+paired set, so the count computation can't silently degrade to "always 1"
+without anything catching it. All existing beat-content assertions
+(`.find()`/`.filter()` based, never fixed array indices) needed no changes,
+since merging beats only shrinks the array — it doesn't reorder or remove
+any beat's content.
+
+
+FILES
+
+  deadhead.html               three beats in prologueBeats() merged
+                              (text+pic, text+art, text+car); advance()
+                              rewritten to draw up to two bubbles per tap
+  deploy/public/index.html    mirrored (parity checked)
+  deploy/test/prologue.test.js   bubble-count assertion rewritten to be
+                                 pairing-aware

@@ -1,0 +1,114 @@
+v0.118.0 — city goals reframed, tutorial beats locked to Austin, native
+confirm() replaced with Paolo's card, prologue Accept/Decline rework
+
+Batched: one version for the whole session's changes, per the versioning
+cadence set in v0.116.0 — small copy/behaviour tweaks don't each need their
+own release.
+
+
+PER-CITY CASH GOALS REFRAMED AS OPTIONAL CEILINGS
+
+Pavel, on Dallas's "$60,000" goal: it read like a requirement, and at a
+realistic couple-hundred-to-a-thousand dollars a shift it plainly wasn't
+reachable in any small number of nights. Audit confirmed: goal.cash is
+written to PROG.results[city].goalMet every frame but read back by nothing
+except finaleReady() — and that only fires for S.city==='sf'. City-to-city
+progression is really gated by one finished shift (cityUnlocked()), not
+cash. Austin/Dallas/Miami/Tampa/Orlando's goal.text reworded from "Clear $X"
+to "You could earn up to $X here ... a ceiling to chase, not the bar to
+move on." Numbers unchanged (40k/60k/50k/45k/42k).
+
+SF's goal.cash — the one number that's actually machine-checked — raised
+38,000 -> 100,000. S.cash in SF is the shared companyCash carried in from
+every prior city (companyplan.md), not a fresh economy, so 38k had become
+trivial to clear on arrival. 100k is a genuine six-figure stretch: above
+any single city's own ceiling, within the combined ~237k budget of the four
+prior cities. Marketing docs and generated images updated to match
+(README.md, marketing/POSITIONING.md, marketing/CHANNEL-PLAYBOOK.md,
+marketing/ASSETS.md, marketing/src/explain.py — regenerated via
+`python3 explain.py`). Also caught and removed two marketing claims left
+stale by the 2026-07-31 change that removed SF's 1x speed lock.
+
+
+TUTORIAL BEATS (RAY 1-14) NOW LOCKED TO THE FIRST CITY
+
+Live screenshot: beat 9 (the 20x/1x speed-control tip) fired in Dallas —
+onboarding content, two cities late. Root cause: DAY1_ORDER scripts most
+beats during the first city's guided walkthrough and PROG.raySeen bans a
+seen beat for the rest of the career, but beats 8/9/13 are deliberately
+excluded from DAY1_ORDER as "organic" triggers (surge/idle/cancel), and any
+of the 14 left unseen on leaving the first city — excluded ones, or a
+DAY1_ORDER one abandoned mid-walkthrough — stayed eligible to fire in any
+later city, with no city check at all. Fixed with one gate at the top of
+rayReady(n): beats 1-14 now return false outright unless
+S.city===cityList()[0]. Beat 15 (Paolo's one opinion, tied to
+PROG.app.applied) is deliberately excluded — narrative, not tutorial.
+
+
+NATIVE window.confirm() REPLACED WITH PAOLO'S OWN CARD
+
+Pavel: "do we need these ugly alerts when we have intermezzo mobile
+messages from Paolo?" Four call sites used window.confirm() (park-city/
+switchCity, flatbed recovery, return a rented car, sell a car) — every one
+a real Yes/No decision. Added a generic rayConfirm(html, goLabel,
+skipLabel, onGo) helper reusing the existing #ray card (the same UI as the
+teaching beats and the interview/rejection letters); onGo runs after
+rayDismiss(), same order as the existing 'clockoff' card. switchCity()
+split into switchCity() (opens the card) + switchCityConfirmed(id) (the
+actual async switch, runs from onGo). Wired 'confirm' into the ray-go/
+ray-skip handlers and restore()'s stuck-card cleanup list.
+
+
+PROLOGUE: "READ" -> "ACCEPT", AND A REAL DECLINE
+
+Button relabelled: "Accept"/"Decline" is the actual choice on Paolo's first
+text (hear him out, or don't) — "Read" only ever described the tap
+mechanic. Decline used to be a silent shortcut straight to the same
+handover as reading every beat, discarding the rest of the thread unread —
+a skip button wearing a story word. It now gets one beat of its own
+(Paolo's real reaction to being declined) before handing off through the
+same finish() every other path uses — the run still starts either way;
+declining him is a choice about the conversation, not about whether the
+player gets to play.
+
+
+BUG FOUND AND FIXED WHILE BUILDING THE DECLINE REPLY: decline.disabled was
+set true by the new declineNow() and never reset. Harmless in real play
+(the prologue only ever runs once per run) but made the button permanently
+unclickable if showPrologue() ever ran a second time in the same session —
+which is exactly what surfaced it: the existing test suite calls
+showPrologue() multiple times per file, and the second decline click
+silently did nothing (a disabled button drops its click event entirely).
+Fixed with a defensive decline.disabled=false alongside the existing
+btn.disabled=false reset at the top of showPrologue().
+
+
+TESTS
+
+city.test.js (2 checks) and stranded.test.js (1 check) broke because
+switchCity()/the flatbed call went from synchronous-after-confirm() to
+opening a card and waiting for a real #ray-go click — fixed by adding that
+click before the existing wait, matching how a real player confirms.
+prologue.test.js's DECLINE-hands-over check surfaced the disabled-button
+bug above once instrumented; no test changes were needed there once the
+underlying bug was fixed. Full suite re-run clean (73 files).
+
+
+FILES
+
+  deadhead.html               CITIES goal.text (5 cities) + SF goal.cash;
+                              rayReady() city gate for beats 1-14;
+                              rayConfirm() + 4 call-site conversions;
+                              prologue Accept label + declineNow() +
+                              decline.disabled reset; VERSION 0.118.0
+  deploy/public/index.html    NOT updated — stays on the old build until
+                              Pavel's normal deploy step
+  README.md                   goal table reframed, SF -> $100,000
+  marketing/POSITIONING.md    goal table + SF section updated, stale
+                              "speed locks at 1x" claim removed
+  marketing/CHANNEL-PLAYBOOK.md  same two fixes, two post drafts
+  marketing/ASSETS.md         progression graphic note updated
+  marketing/src/explain.py    chain + soloseat card data updated, SVGs/PNGs
+                              regenerated
+  deploy/test/city.test.js    switchCity tests click #ray-go before waiting
+  deploy/test/stranded.test.js  flatbed test clicks #ray-go before checking

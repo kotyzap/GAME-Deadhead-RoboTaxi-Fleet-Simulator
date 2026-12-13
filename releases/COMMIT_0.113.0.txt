@@ -1,0 +1,81 @@
+v0.113.0 — three prologue rewrites: the requirements line, the car reveal order, the send-off
+
+All copy/sequencing changes from reading the live 0.112.0 prologue, no logic
+touched except where noted.
+
+
+THE REQUIREMENTS LINE
+
+Old: "Nine requirements. You meet none of them today, and neither did I.
+They are not asking whether you are clever. They are asking whether you are
+still there in a year."
+
+New: "10 simple requirements. You meet one of them today already. You own a
+self-driving car.<br><br>And regarding the position I am offering. I am not
+asking whether you are clever. I am asking whether you are still there in a
+year."
+
+Worth recording how this landed, because the first pass over-corrected: my
+first instinct was to make "10"/"one already" literally true by adding a
+tenth entry to REQS (car ownership, always met) so the line could read
+REQS.length/appMetList() live rather than hardcode numbers — the same
+instinct that fixed the achievements funnel bug and the application-honesty
+bug earlier in the project. Pavel's correction: "It can be still 9 rows.
+This is just a motivational boost for the player. I believe no change in
+application needed." The real application stays at 9 requirements. This
+line's "10"/"one already" is Paolo's own rhetorical framing in a cutscene
+the player can't check against a panel yet — not a claim the app system
+has to honor. Reverted the REQS entry and the several comments that had
+started describing "9 rows" as "10 rows" elsewhere in the file; the
+prologue beat is now a plain hardcoded string with a comment explaining why
+it is deliberately NOT wired to REQS.length, so a future pass doesn't "fix"
+it back into sync.
+
+Also: "They are not asking..." -> "I am not asking...", since by this line
+Paolo has stopped quoting the poster and started speaking for himself about
+the job he is personally offering.
+
+
+THE CAR REVEAL, REORDERED
+
+Pavel, from a live screenshot: "send the photo before the message." The
+photo (Fox's forwarded car photo) and its caption line ("And you have the
+car sitting there. Electric, drives itself, already yours...") swapped
+places — was text-then-photo, now photo-then-text — so the picture arrives
+as the surprise and Paolo's line reads as a comment on something the player
+just saw, not a preview of it.
+
+
+THE SEND-OFF
+
+Old: "So. Austin, tonight. Get one shift finished and see a real check with
+your name on it, and then we will talk about the list."
+
+New: "So. Austin, tonight! Get one robotaxi shift finished and see an
+instant money transfer from me after shift, and then we will talk about the
+list of requirements to land a six-figure job in San Francisco.<br><br>If
+you have questions, ask me."
+
+More concrete on both ends of the deal: names the actual payout mechanic
+(instant transfer after a shift, which is how the game really pays out)
+instead of the vague "a real check," and names the actual stakes (a
+six-figure San Francisco job) instead of "the list." Ends on an open door
+rather than a flat sign-off.
+
+
+TESTS
+
+No test file needed new assertions — beats.length is read dynamically
+throughout prologue.test.js (never a hardcoded count), so the reorder and
+rewrites needed no test changes there. northstar.test.js and
+sf-handoff.test.js, which DID briefly fail during the REQS-entry experiment
+above, are back to their original assertions once that experiment was
+reverted — confirming the revert was clean.
+
+
+FILES
+
+  deadhead.html   prologueBeats(): requirements line rewritten, car photo
+                 and its caption line swapped, send-off line rewritten.
+                 REQS unchanged (9 entries, as before this version).
+  deploy/public/index.html   mirrored (parity checked)

@@ -1,0 +1,111 @@
+v0.101.0 — the hiring panel appeared to reject a passing score
+
+Pavel pasted four rows out of his own application panel, meaning to talk
+about tuning the bars per path. One of them was a bug:
+
+    ✗ Safety held at or above 80, from a city's first shift to its last
+      your best: 80
+
+80 is at-or-above 80. Fixed before anything gets tuned, because a hiring
+list that appears to refuse a score it just called sufficient teaches the
+player not to read it — and the whole application thread depends on that
+list being believed.
+
+
+BOTH HALVES WERE TELLING THE TRUTH
+
+Which is what made it worth chasing. Two independent routes to the same
+contradiction:
+
+1. shiftDone. compSafetyMet(), compAcceptMet() and compDeadheadMet() all
+   require `r.shiftDone` — a city you have not finished a shift in cannot
+   count toward a competency. bestAppStat(), which feeds every "your best"
+   line, never checked it. Safety starts every city at exactly 80
+   (S.safety=80 in newFleet()), so a brand-new city record already carries
+   safetyFloor:80, and the panel printed it as an achievement.
+
+   This is the one that produced Pavel's screenshot: the number was real,
+   the ✗ was right, and the LINE was wrong.
+
+2. Rounding toward the bar. The miss displays rounded to nearest while the
+   predicates compare raw values. A safety floor of 79.6 printed as "80" and
+   failed. Same for accept (Math.round(0.8496*100) -> 85 against a bar of
+   85) and, in the other direction, deadhead (35.4% printed as a passing 35%
+   against a "<= 35" bar).
+
+
+THE FIX
+
+(1) is fixed at the source — one `if(!r.shiftDone) return;` inside
+bestAppStat() rather than four guards at four call sites. Same reasoning
+that put the seen-guard inside rayShow() in v0.100.0: a rule copied to N
+places is a rule that holds in N-1 of them.
+
+compProfitMet() is the one predicate that does NOT require shiftDone, and it
+is unaffected — profitStreak only ever increments from a shift report, so an
+unfinished record contributes 0 either way.
+
+(2) gets two three-line helpers and a stated rule:
+
+    ROUND AWAY FROM PASSING, ALWAYS.
+
+    roundAwayHigh = Math.floor   for "must be at or above" (79.6 -> 79)
+    roundAwayLow  = Math.ceil    for "must be at or below" (35.4 -> 36)
+
+One pixel of pessimism is much cheaper than a panel the player stops
+trusting. Named for the intent rather than aliased to floor/ceil so the call
+sites read as the rule instead of as arithmetic.
+
+
+TESTS
+
+New test/app-miss-honesty.test.js, 26 checks. It reproduces the exact
+screenshot first (fresh Austin, safetyFloor 80, shiftDone false), then
+asserts the general invariant that actually matters:
+
+    no figure the panel prints may satisfy its own row's bar.
+
+Driven over REQS.filter(kind==='comp') rather than a hardcoded list of four,
+with a guard that fails if a new competency is added without a bar declared
+in the test — hardcoded lists rot in this codebase (the achievements funnel
+bug, and REQS' own hardcoded-list history).
+
+Three scenarios, each checked against every competency: a fresh city, an
+unfinished-but-excellent city (the trap in route 1), and a finished city
+with all four stats a hair under the bar (the trap in route 2). Plus a
+positive control — a well-run finished city still meets all four and still
+reports its real numbers, because the fix must not make the panel
+pessimistic about genuine achievements.
+
+
+NOT IN THIS RELEASE
+
+The tuning Pavel was actually asking about. The decision reached in
+discussion, now recorded in storyplan.md §5.2: tune the COUNT, not the
+thresholds. The bars live inside the requirement NAMES ("Platform
+reliability of 85% or better", "Deadhead mileage under 35%"), and those
+names are read by the panel, the rejection letter, the shift-report block,
+the garage welcome and Paolo's spoken competency lines. Forking the numbers
+per path forks all of that, and would have the rejection letter quote a
+different bar than the one the player was told about — exactly the
+"requirements are a lie" failure storyplan.md §5.3 exists to prevent.
+
+Forking the count forks nothing:
+
+    sponsored    5 exp rows + ANY 2 of the 4 competencies
+    independent  5 exp rows + ALL 4
+
+appAllMet() already reads REQS.length rather than a hardcoded 9, so this is
+a small honest change when it comes.
+
+
+FILES
+
+  deadhead.html                          bestAppStat()'s shiftDone filter,
+                                         roundAwayHigh/roundAwayLow, the
+                                         three miss() call sites, DH_ACT1
+                                         exposure for the test
+  deploy/public/index.html               mirrored (parity checked)
+  deploy/test/app-miss-honesty.test.js   new
+  deploy/package.json                    added to the test chain
+  docs-plans/storyplan.md                §5.2 count-not-thresholds

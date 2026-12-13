@@ -143,6 +143,59 @@ function loadableScript(html) {
   check('a scripted beat spotlighting Platforms also opens it (raySpot() hook)',
     $('panel-platforms').classList.contains('p-open'));
 
+  /* ---- the console must not be pushed below the fold ------------------
+     Pavel, 2026-07-31: "on smaller width there is a long high display below
+     the fold. Bring the bottom of the in-car display above the fold."
+     .console spans BOTH rows of .ops at this tier, so its height is whatever
+     the two wings' content adds up to. With a bare `auto` first row that sum
+     had no ceiling: three expanded panels (each capped at 260px, but three of
+     them plus headers is ~850px) grew .ops past the viewport and carried the
+     console's own control strip -- .t-ctl, the speed/fare/dispatch row -- off
+     the bottom of the screen. The in-car display is the thing you play the
+     game in; its bottom edge is not optional.
+     jsdom does no layout, so this is asserted on the source. */
+  {
+    const tier = (src.match(/@media \(max-width:1499px\)\{[\s\S]*?\n\}/g) || [])
+      .find((t) => /\.ops\{grid-template-columns/.test(t)) || '';
+    check('the 1499px tier sizes .ops', tier.length > 0);
+    const rows = (tier.match(/\.ops\{grid-template-columns:[^;]*;\s*grid-template-rows:([^;]*);/) || [])[1] || '';
+    check('the row .console spans can be SHRUNK, not just sized to content',
+      /minmax\(\s*0\s*,\s*auto\s*\)/.test(rows),
+      'got "' + rows.trim() + '" -- a bare `auto` track cannot shrink below ' +
+      'its content, so the wings dictate the console height with no ceiling');
+    check('BOTH wings can scroll, so a squeezed row clips nothing',
+      /\.wing:first-of-type,\.wing:last-of-type\{[^}]*overflow-y:auto/.test(tier) ||
+      (/\.wing:first-of-type[^{]*\{[^}]*overflow-y:auto/.test(tier) &&
+       /\.wing:last-of-type[^{]*\{[^}]*overflow-y:auto/.test(tier)));
+    check('.console still spans both rows (the layout this depends on)',
+      /\.console\{grid-column:1;grid-row:1\/3\}/.test(tier));
+  }
+
+  /* ---- Live activity must never drive the console taller ---------------
+     It is the LAST child of .t-side and carries flex:1, so it absorbs
+     whatever is left. That is right while its parent has a definite height
+     and unbounded when it does not — and at the widths where .console is
+     height:auto (the phone tier), flex:1/min-height:0 has nothing to resolve
+     against, so the list grew a row per event instead of scrolling and
+     pushed the in-car display off the bottom of the screen.
+     Pavel: "define and limit live activity height." */
+  {
+    const live = (src.match(/\.t-live\{[^}]*\}/) || [''])[0];
+    check('.t-live declares a max-height ceiling',
+      /max-height:\d+(vh|svh|px)/.test(live), live.slice(0, 90));
+    check('...and still scrolls rather than clipping',
+      /overflow-y:auto/.test(live));
+    check('...and still fills a bounded parent normally (flex:1 kept)',
+      /flex:1/.test(live));
+    const phone = (src.match(/@media \(max-width:760px\)\{[\s\S]*?\n\}/) || [''])[0];
+    check('the phone tier tightens it further',
+      /\.t-live\{[^}]*max-height:\d+(vh|svh)/.test(phone));
+    check('the phone tier makes the stacked column scrollable',
+      /\.ops\{[^}]*overflow-y:auto/.test(phone),
+      'html,body are overflow:hidden and .app is height:100% — without this ' +
+      'everything below the fold is unreachable, not merely off-screen');
+  }
+
   console.log(failures === 0
     ? 'All tablet sidebar collapse checks passed.'
     : `${failures} check(s) failed.`);

@@ -1,0 +1,66 @@
+v0.86.0 — Fix: Paolo and the garage still said "you have no car"
+
+Caught by Pavel from a screenshot of v0.85.0 in play: the own-car card (new
+in v0.85.0, northstarplan.md §2.2) shipped with a free Saloon front and
+centre in the garage, but three pieces of surrounding copy had not been told
+about it and still flatly said the opposite one line away.
+
+
+THE BUG
+
+Three places all predate the own-car card and all say some form of "you
+have no car — you'll rent or you'll put money down":
+
+  1. Paolo's very first message (beat 1) — the exact text visible in the
+     screenshot, sitting right next to a garage screen showing a free car.
+  2. The garage's own subtitle ($('gar-sub')) — "You have no car. Nothing
+     earns until one is in service..." directly above the free Saloon card.
+  3. nextTask()'s always-on advice line (the same "why" text also spoken by
+     Paolo's idle-nudge card) — same wording, same contradiction, just less
+     immediately visible than the other two.
+
+None of these were wrong when written; all three went stale the instant
+v0.85.0 shipped a scenario they hadn't been told existed.
+
+
+THE FIX
+
+Each of the three now branches on `showOwnCard()` — the same
+`S.city==='austin'&&S.shiftNo===0&&!S.cars.length` condition that decides
+whether the free card itself renders — so the copy and the card can never
+disagree about whether a free option exists:
+
+  - Beat 1: "{CASH} and the car you already own. Register that one and it
+    costs nothing — or rent or finance something else instead, if you'd
+    rather." (Beat 1 only ever fires in this exact state, so it needed no
+    conditional — it was simply rewritten outright.)
+  - Garage subtitle: a new middle branch, "You already have a car. Register
+    the one you own for free, or rent or finance something else instead...",
+    between the "has a car" and "genuinely has no car" cases.
+  - nextTask(): a new branch ahead of the original one, so the ORIGINAL
+    "you have no car... you'll rent or put money down" text is preserved
+    correctly for every case where the own-car offer genuinely isn't
+    available — a mid-game repossession in any city, or Austin after the
+    first shift.
+
+
+TESTS
+
+Extended test/own-car.test.js with 3 new assertions covering all three
+pieces of copy at once. Fixed one real, expected collision in
+test/paolo-numbers.test.js: its "choose a vehicle task quotes live cash"
+check ran against a fresh Austin boot, which now always hits the new
+own-car branch (deliberately cash-free) instead of the old money-quoting
+one — split into two cases, one at S.shiftNo=1 (confirming the ORIGINAL
+cash-quoting text still holds once the own-car offer has passed) and one on
+a fresh run (confirming the new branch is the one that actually fires and
+mentions no dollar figure).
+
+Full 53-file suite re-run clean after both fixes.
+
+
+NEXT
+
+northstarplan.md §8, unchanged: Paolo's one opinion about the job, the
+per-city promo car (§4a), and the San Francisco rework (§7, marked
+not-optional).

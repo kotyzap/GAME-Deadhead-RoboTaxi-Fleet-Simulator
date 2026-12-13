@@ -1,0 +1,59 @@
+v0.124.0 — ambient robotaxis: other operators' cars on the map
+
+CONTEXT
+
+Pavel: "I would like to show more cars in the map... grayed out cars of
+other players playing at the same time or some fake robotaxis to make map
+more filled." Chosen: fake ones, client-side only (real-player positions
+would need a new Worker endpoint and, at today's concurrency, the map would
+still be empty most of the time — a filler layer is needed either way).
+
+CHANGES — game (deadhead.html + deploy/public/index.html, identical patch)
+
+CFG.ambientPerCity {austin:10,dallas:16,miami:16,tampa:14,orlando:12,sf:22}
+— density scales with city size; 0 disables a city.
+
+Ambient layer (AMB[], ambientReset/ambientLeg/ambientDraw, just above
+drawMap()): N cars per city drive the same baked ROADS polylines the fleet
+does, picking a random leg out of whichever endpoint they just reached,
+parking 30 s–3 min of sim time at each end. Speed is effSpeedKmh() × 0.7–1.1
+so they read as traffic, not a formation. Advanced from S.t deltas inside
+ambientDraw(): frozen on pause, 20× at 20×, and a jump > 15 min (overnight
+fast-forward, restore) re-scatters instead of racing through the night.
+Nothing in step()/S.cars/the save knows they exist — scenery, not sim.
+
+Markers: same carPinHtml() silhouette with class `carpin amb`
+(interactive:false, zIndexOffset −500, no tooltip, no click), CSS
+opacity .42 + saturate(0). Heading uses the same unwrapped-angle trick as
+the fleet pins so turns never spin the long way round.
+
+Settings: new "Other robotaxis" On/Off row under Map style (#ambient),
+S.ambientOn (default true), saved/restored like soundOn; older saves
+default to on. loadCityTables() and initMap() call ambientReset(), so a
+city switch rebuilds the layer against the new ROADS.
+
+VERIFIED (headless Chromium, local Leaflet, tiles blocked)
+
+Boot: 10 .carpin.amb in Austin, S.cars untouched. Pins move at speed 20,
+hold still while paused. Toggle Off → 0 pins / Off tag; On → 10. Snapshot
+carries ambientOn. loadCityTables('sf') → 22 pins. No page errors.
+
+NOTE
+
+deploy/scripts/check-parity.js was already failing BEFORE this change —
+deadhead.html carries uncommitted improve01236 work that deploy/public/
+index.html does not. This patch was applied identically to both files (diff
+of the two diffs is empty) but does not resolve that pre-existing drift.
+
+TESTS (stale-test cleanup, all pre-existing failures from the uncommitted
+improve01236 / worker work — none caused by the ambient layer)
+
+city.test.js        first-city gate needs a REAL shift (#10): set workedSec;
+                    NEW check: a 6-min one-ride Austin shift does NOT unlock Dallas
+paused-progress     same gate, same workedSec setup
+offer-beat-merge    "forty-five seconds" -> "{DECIDE} seconds to decide" (#3)
+recenter-zones      zone cap pinned at 0.30 (zdim now dims at street zoom)
+display-name        extracts lbSql() like leaderboard.test.js (#6), runs real SQL
+promo-transfer      #panel-fleet lock in a later city follows PROG.stagesSeen (#15)
+
+Full suite: 73 files green. check-parity OK.

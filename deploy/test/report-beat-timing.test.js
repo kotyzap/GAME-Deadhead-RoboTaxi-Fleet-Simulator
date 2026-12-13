@@ -106,6 +106,12 @@ function loadableScript(html) {
 
   function fresh() {
     A.newFleet('austin');
+    /* storyplan.md §4 (2026-07-31): a dismissed beat is now banked on PROG so it
+       survives a city switch. newFleet() therefore no longer gives this fixture
+       a Paolo who has forgotten everything — an earlier scenario's beat 12 stays
+       seen into the next one. Cleared here so each scenario below still starts
+       from a genuinely fresh conversation. */
+    A.PROG().raySeen = {}; A.PROG().raySkipped = false; A.PROG().rayMuted = false;
     S.cash = 100000; A.PROG().companyCash = 100000;
     $('garage').hidden = true;
     S.offers.length = 0; S.rides.length = 0;

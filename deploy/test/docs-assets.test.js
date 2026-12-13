@@ -50,10 +50,9 @@ check('the page has <img> tags pointing into img/', imgSrcs.length > 0, `${imgSr
 });
 
 /* ---- 2. every CSS url(img/...) resolves -------------------------------- */
-/* The hero and the closing CTA are background-images, which is exactly why
-   they need this: a 404 here renders as a plain dark band, not as a fault. */
+/* The Dec 2026 landing page has no background-images; if one is added again
+   it must resolve, because a 404 here renders as a plain band, not a fault. */
 const cssUrls = [...html.matchAll(/url\((img\/[^)'"]+)\)/g)].map((m) => m[1]);
-check('the page has CSS background art', cssUrls.length > 0, `${cssUrls.length} found`);
 [...new Set(cssUrls)].forEach((rel) => {
   check(`docs/${rel} exists (CSS background)`, fs.existsSync(path.join(DOCS, rel)));
 });

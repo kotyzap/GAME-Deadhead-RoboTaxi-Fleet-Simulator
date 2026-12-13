@@ -1,0 +1,47 @@
+v0.75.0 — Manufacturer Promo: pick-a-car list + roster visibility, bigger empty-fleet Buy
+
+Three extensions to the promo shipped in 0.74.0 (transferplan.md §2),
+all from live-screenshot feedback on the running game.
+
+1. The promo now lists EVERY car sitting in the previous city's slot
+PROMO_SRC used to cache a single implicit car (whichever was cars[0] in
+that city's save). It now caches the whole array (PROMO_SRC.cars), and the
+garage's .gar-promo box renders one row per car — its own photo (reusing
+the exact PHOTO_FOR/<img>/onerror-adds-.noimg fallback convention artHtml()
+already uses for the catalogue cards, just at thumbnail size via the new
+.promo-thumb), its model name and id, and its own "Bring it in — $99"
+button. promoConfirm() takes an optional carId so each row's button pulls
+the SPECIFIC car it names, not just whatever was first; callers that never
+had more than one candidate (the roster nudge, existing tests) still work
+by omitting it and getting cars[0].
+
+2. The promo is now visible from the Fleet Roster panel itself, not only
+inside the garage modal
+A condensed teaser ("Manufacturer promo available — N cars from <city>,
+from $99" + a "View" button that opens the garage) now sits in the roster
+under the Buy button, driven by the new renderFleetPromo(). Same
+eligibility rule as the garage's own list (promoEligible()) — it just
+answers a different question: that the offer EXISTS, without requiring the
+garage to be open to see it.
+
+3. Fixed: the roster's own Buy button was not actually clickable while the
+fleet was empty
+#buy lived inside #pb-fleet, and #pb-fleet is exactly the element
+paintLocks() greys out and sets pointer-events:none on while the 'fleet'
+stage is locked — which it always is at zero cars (stage 'fleet' needs
+S.cars.length>0). The button LOOKED present next to the "Locked · Put a
+car in service" banner but silently ate every click. It (and the new
+roster promo teaser) now live in a new #fleet-cta div, a sibling of
+#pb-fleet inside the panel — same reasoning the .lockbar banner already
+uses to stay legible while the body above it dims. While the fleet is
+empty it also gets the same filled-gradient .pri weight the Clock-on CTA
+and the garage's own buy rows use, instead of the plain muted .wbtn style;
+it drops back to that quiet style the moment a car is in service, because
+at that point it is an option, not THE option.
+
+Changed: PROMO_SRC.car -> PROMO_SRC.cars (array), promoSourceFor() returns
+{prevId,cars}, promoConfirm(carId).
+Added: promoThumbHtml(), promoRowHtml(), renderFleetPromo(), #fleet-cta,
+#fleet-promo-cta, .promo-row/.promo-thumb/.promo-info CSS, #buy.pri.
+Tests: test/promo-transfer.test.js extended (multi-car pick, roster
+teaser, #buy no longer trapped by the panel lock).

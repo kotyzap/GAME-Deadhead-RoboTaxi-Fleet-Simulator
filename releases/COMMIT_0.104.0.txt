@@ -1,0 +1,152 @@
+v0.104.0 — THE PROLOGUE. Paolo texts you before you have a car.
+
+storyplan.md §3, step 2 of its §8 order. Pavel found the gap from the other
+side while playing 0.103.0: "I do not see any Intro with photo of the ad from
+Paolo before entering garage."
+
+He was right, and it was not a small hole. The game opened on a car showroom
+with a stranger already mid-sentence. Everything a player needed to know had
+never been said anywhere: that the job is gone, that his father made the
+introduction, that the car sitting in the garage is already his, and that
+there is a poster on a pole in Austin advertising the thing this whole game is
+about.
+
+
+WHY A PHONE
+
+Pavel's staging, and it solves a problem the RAY cards have. Paolo is a man
+who was given your number by your father. A text message is what that man
+sends. The player is sitting at a PC, so a phone held up in front of the
+screen is the literal staging of the fiction — and it makes the messages read
+as RECEIVED rather than displayed. Every other word in this game arrives
+through a fleet console; this one moment does not.
+
+Drawn shell, not a photograph of a handset: it scales to any viewport and a
+photo would fight the splash art behind it at every aspect ratio. Notch,
+status bar with a live real-world clock, signal bars, battery, an avatar, and
+a "typing…" line that goes to "online" when each message lands.
+
+ONE TAP = ONE MESSAGE, with a short typing pause first. A wall of text
+appearing at once is a UI; text arriving in pieces is a person. Ten beats,
+two of which are photographs he sends you.
+
+The phone's shell is a FIXED dark and deliberately does NOT follow the theme.
+A handset that turned cream in light mode would read as a UI panel wearing a
+phone costume. My first CSS comment claimed "every colour here is a token",
+the test believed it, and the comment was the thing that was wrong — both are
+corrected rather than either being bent.
+
+
+IT CONTINUES ONTO THE SPLASH ART
+
+Same handover as v0.58.0's intro (.intro-onsplash / splashBackdrop()),
+including the late-open case where the splash timer already fired and the
+artwork has to be brought back. Splash -> video -> account card -> phone ->
+garage is now one unbroken opening instead of three unrelated screens and a
+showroom.
+
+The SF office photograph lands INSIDE the conversation rather than as a third
+full-screen background — the office is something Paolo sends you, not
+somewhere you are.
+
+
+THE DAY/NIGHT PAIR — Pavel spotted this
+
+northstar-ad-wide.jpg and northstar-hired-wide.jpg are the SAME ROOM at two
+different hours: dusk over the fog, and golden hour. He asked for the player's
+own wall clock to choose, and prologueOfficeArt() does: 06:00–17:59 local gets
+the daylight frame, everything else the dusk one, with a different caption
+each way.
+
+THE PLAYER'S clock, not the city's. cityLocalSeconds() exists and is correct
+for anything happening in the sim — but this is a message arriving on the
+player's own phone while they sit at their own desk at their own hour, and
+that is the entire point of the staging.
+
+WHAT IT COSTS, stated plainly: northstar-hired-wide.jpg was drawn as the HIRED
+payoff (the same seat, sunlit, once earned), and spending it here means the
+finale cannot debut it. Accepted — neither wide frame was used anywhere in the
+game yet, the finale already has finale-contract.jpg, and a room that looks
+like whatever hour you happen to be playing at is worth more on the way in
+than a reveal nobody was waiting for.
+
+
+THE BEEP
+
+New sndMsg(): two quick rising notes on the existing WebAudio synth, so it
+respects the sound toggle for free (beep() no-ops when S.soundOn is false or
+the AudioContext was never unlocked by a gesture). Deliberately NOT sndOffer()
+— the player is about to hear that one several hundred times and it means "a
+ride is waiting". This one only ever means "Paolo said something".
+
+
+RUN-SCOPED, ON PROG
+
+PROG.prologueSeen, additive, no PROG_V bump, defensive read-back — the same
+home and the same reasoning as v0.100.0's PROG.raySeen. S.ray.seen is wiped by
+newFleet() on every city switch, so a flag stored there would replay the lost
+job and the poster on arrival in Dallas. That exact bug class has now shipped
+twice (the garage welcome, the re-teaching beats); this one was built with the
+answer already known.
+
+The boot gate is prologueSeen(), NOT `tutorial` alone: `tutorial` is true for
+any brand-new fleet, so a player resetting Austin mid-career would sit through
+his father and the layoff a second time.
+
+Skip is always available and lives OUTSIDE the phone — it is the player
+talking to the game, not to Paolo. Finishing and skipping share one `done`
+guard so the handover into openGarage() can never run twice, and the flag is
+banked BEFORE the handover so closing the tab on the last card does not earn a
+replay.
+
+
+THE FORK IS NOT IN THIS RELEASE
+
+§3.2's sponsorship choice — accept Paolo's help, or go it alone with a financed
+car, no promo, own-car-only transfers and a better take rate — is step 3 of the
+order. The last card is a single "Let's go" and the run continues exactly as
+before. The button markup is shaped so the second option drops in beside the
+first without a layout change.
+
+
+TESTS
+
+New test/prologue.test.js, 40 checks: the poster and office frames are really
+in the script, every referenced jpg exists in deploy/public (a 404 here
+degrades invisibly into an empty bubble — car-photos.test.js exists for the
+same reason), the clock boundaries at 06:00/17:59/18:00, no invented cash
+figures, {NAME} as a token, skip-at-any-point AND read-all-the-way-through
+both handing over, one tap per beat plus one to leave, the flag surviving a
+city switch, and both halves of the save round trip.
+
+A note on that test, because the first version was bad in an instructive way:
+it polled the button every 40ms with a 40-iteration guard — 1.6 seconds
+against roughly 5.7 seconds of real typing delays — and then hung forever on
+`await p2` instead of failing. Now it has a real time budget AND races the
+promise against a timeout. Never await a promise a bug can withhold.
+
+
+UNVERIFIED: NOBODY HAS SEEN IT RENDER
+
+Stated because it matters. No browser can be installed in this sandbox
+(chromium's download is blocked by the network allowlist), and the Claude in
+Chrome tools refuse to act while a tab sits on an internal page and will not
+navigate off one, so file:// is unreachable that way too. Everything above is
+asserted through jsdom, which exercises the logic, the beat sequence, the
+handover and the DOM structure — but NOT how any of it looks. The phone's
+proportions, the scrim's weight against the golden-hour frame, and the short-
+landscape media query are all unconfirmed.
+
+
+FILES
+
+  deadhead.html                    #prologue markup, .pro-* CSS,
+                                   showPrologue()/prologueBeats()/
+                                   prologueOfficeArt()/sndMsg(),
+                                   PROG.prologueSeen + save/load,
+                                   newFleet()'s afterIntro chain
+  deploy/public/index.html         mirrored (parity checked)
+  deploy/public/northstar-ad-wide.jpg      newly deployed
+  deploy/public/northstar-hired-wide.jpg   newly deployed
+  deploy/test/prologue.test.js     new
+  deploy/package.json              added to the test chain

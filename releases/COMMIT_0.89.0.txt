@@ -1,0 +1,66 @@
+v0.89.0 — Fix: "Reset everything" wiped storage, then its own reload undid it
+
+Pavel caught this live on the deployed game right after v0.88.0 shipped:
+clicked "Reset everything," the modal correctly showed the Auto slot as
+empty, but after the reload Dallas was STILL unlocked and the intro showed
+a "Resume" prompt instead of a genuinely fresh boot.
+
+
+THE BUG
+
+wipeLocal() (IndexedDB store.clear() plus removing the localStorage
+emergency-snapshot key) completes correctly — that was never in question.
+The bug was in what happens immediately after: doAccountReset() calls
+location.reload(), and a reload fires pagehide, beforeunload, and
+visibilitychange('hidden') as part of ITS OWN teardown — all three of
+which were still wired, unconditionally, to write the page's LIVE
+in-memory state (still showing every city unlocked, since wipeLocal() only
+clears storage, never the running PROG/S variables) straight back into the
+store that had just been emptied a few milliseconds earlier:
+
+  - `pagehide` calls autosave('pagehide'), which reaches Store.put('auto',
+    ...) unconditionally.
+  - `beforeunload` writes a fresh emergency snapshot to localStorage
+    unconditionally — resurrecting the very key wipeLocal() had just
+    removed.
+  - visibilitychange('hidden') also calls autosave(), same path as pagehide.
+
+The wipe worked. The reload's own unload handlers silently undid it a
+moment later, and the next boot read the resurrected save right back in.
+
+
+THE FIX
+
+One new module-level flag, RESETTING, set at the very start of wipeLocal()
+— before either storage clear even runs, since it has to already be true
+the instant the wipe finishes, not after some later step. autosave()
+(which pagehide, visibilitychange, the 30s interval, and autosaveSoon() all
+funnel through) now early-returns when RESETTING is true, before it ever
+reaches progTrack()/progSave()/Store.put(). The beforeunload handler's
+direct localStorage write doesn't go through autosave() at all and needed
+its own separate guard — this bug had two independent causes, not one.
+
+No changes needed to bootResume()/showIntro()'s intro-vs-resume logic
+itself: a genuinely empty store already routes straight to the full intro
+(video + account card) with no special-casing required. The "Resume"
+prompt Pavel saw was purely a symptom of the resurrected save, not a gap in
+that decision.
+
+
+TESTS
+
+New test/reset-race.test.js, 7 assertions: a negative control confirming
+autosave() genuinely reaches Store.put() (and warns, since jsdom has no
+real indexedDB) when NOT resetting — proving the harness can actually tell
+the two cases apart; wipeLocal() flips RESETTING immediately even though
+the underlying wipe itself rejects in this harness; autosave('pagehide')
+is a silent no-op once RESETTING is true; and beforeunload does not
+resurrect the emergency snapshot key. Full 54-file suite re-run clean,
+including emergency-snapshot.test.js — the existing test most likely to
+collide with this change.
+
+
+NEXT
+
+northstarplan.md §8, unchanged: the per-city promo car (§4a), and — not
+optional — the San Francisco rework (§7).

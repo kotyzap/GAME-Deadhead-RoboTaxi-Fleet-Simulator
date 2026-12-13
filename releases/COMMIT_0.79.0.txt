@@ -1,0 +1,61 @@
+v0.79.0 — Reset account
+
+A signed-in player who wants to fully start over had no single action for
+it: Sign out (`doSignOut()` in cloud.js) only ever ended the session — it
+never deleted a save, cloud or local. There was also no bulk-delete on the
+server; `DELETE /api/save/:slot` only ever removed one slot at a time.
+
+1. New server route, `DELETE /api/account/reset` (src/index.js, right
+before the existing `/api/save/:slot` handler, same "everything past here
+needs a session" auth gate the rest of that file already uses). Deletes
+every row in `saves` for the signed-in account with a single
+`DELETE FROM saves WHERE user_id = ?` — the table's PRIMARY KEY is
+(user_id, slot) (schema.sql), so this is correct for every slot that
+exists today (auto, slot1-3, progress, profile, history, every
+auto:<city>) AND any slot shape added later, with no matching update
+needed the way slotAllowed()'s whitelist requires. Does not touch the
+`users` row, the session, or `stats` (telemetry, not save data) — the
+account still exists and is still signed in when this returns; the client
+calls /api/logout right after. No schema migration needed.
+
+2. New "Reset account" button in the Saved-fleets dialog's `#acct-status`
+box (deadhead.html), visible only when signed in — same visibility rule
+`#acct-status` itself already follows. Styled as a destructive action
+(border/text in `--s-crit`, inverts to a solid red fill on hover) behind a
+divider from the calm "Sign out" button beside it, so a click meant for
+one can't land on the other by proximity. Gated on `window.confirm()`
+with an explicit "This cannot be undone" — the same discipline
+deadhead.html already uses for sell/return-car/repossession, not a new
+pattern.
+
+`doAccountReset()` in cloud.js: DELETE /api/account/reset (while the
+session cookie is still valid) → new `LocalStore.wipe()` (an IndexedDB
+`clear()` on the whole saves store, plus dropping the `dh_emergency_snapshot`
+localStorage key via the new `wipeLocal()` in deadhead.html, exposed on
+`window.DH_SAVE`) → POST /api/logout → `location.reload()` back to a
+genuinely fresh intro (no unlocked cities, no PROG, nothing in
+IndexedDB). A failed server or local step doesn't abort silently: both are
+tracked independently, surfaced via the Saves modal's own `#sv-toast`
+(`window.DH_SAVE.toast`, not `#dh-msg` — that belongs to the account form,
+which only lives on the intro screen), and the reload still happens after
+a short delay so the message is readable, since a network blip must not
+leave the player thinking "reset" quietly did nothing.
+
+`LocalStore.wipe()` clears the object store in place rather than calling
+`indexedDB.deleteDatabase('deadhead')` — a delete needs every open
+connection to the database closed first or it sits in 'blocked' forever,
+and this same module has held one open since boot (the cached `dbp` used
+by every autosave). `clear()` runs inside a normal transaction on that
+same connection instead.
+
+New test/account-reset.test.js: the DELETE-by-user_id SQL is exercised
+against a real in-memory schema.sql database (node:sqlite, same harness
+worker.test.js already uses) with two accounts' saves interleaved across
+every slot shape, asserting one account's reset leaves the other
+untouched; the route's placement behind the session-required gate and its
+exact SQL/method/path are checked against the live source text, same
+"extract from the real file, don't hand-copy" discipline slot-allowed.test.js
+uses. Client-side coverage exercises doAccountReset() extracted from
+cloud.js in a small DOM+fetch stub (confirm() gate, server-then-local-then-
+logout-then-reload ordering, and that a rejected confirm() makes zero
+calls).

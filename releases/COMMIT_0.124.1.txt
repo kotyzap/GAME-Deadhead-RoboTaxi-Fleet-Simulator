@@ -1,0 +1,34 @@
+v0.124.1 — map livery: city-coloured fleet, white selected car, visible traffic
+
+CONTEXT
+
+Pavel, on 0.124.0 live: "grayed 'other' cars are almost invisible. Make them
+more white and change player non-selected car to City color and selected car
+to blue." Chosen variant (asked, because two collisions made the literal
+version ambiguous: Austin's accent IS the old on-trip blue #3E6AE1, and SF's
+accent green matches charging green): city body + state glow, WHITE selected.
+
+CHANGES (CSS + two lines of JS; markup unchanged except a class)
+
+Own cars: body fill = var(--accent), so it follows city AND day/night tone
+with no JS. State moved off the body fill to a glow on the marker
+(data-st attribute set in drawMap() instead of body.setAttribute('fill')):
+  toCharge/charging  green  #34D27A
+  blocked            amber  #FFB020
+  stranded/recovery  red    #FF4D4D
+  idle/dispatched/onTrip  no glow (the normal states stay quiet)
+Selected: white body, accent outline (stroke 2), accent windscreen
+(.cp-ws added to the windscreen rect so the white car keeps a readable
+nose), existing accent glow + 1.22x. .on rules sit after the state rules so
+selection wins the filter.
+
+Ambient (other operators): near-white #F2F4F7 body, dark edge, opacity .75
+(was .42 grey), drop shadow, 0.8x scale so they never compete with the fleet.
+
+Transfer pin (intercity animation) reuses carPinHtml() and so also picks up
+the city colour — intended.
+
+VERIFIED
+Headless Chromium, Austin + SF, 5 cars in each state: computed fills
+own=accent (rgb 62,106,225 / 24,122,74), selected=#fff, ambient=#F2F4F7;
+glows visible on a satellite-like background; no page errors.

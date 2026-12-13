@@ -1,0 +1,15 @@
+v0.105.0 — superseded within the hour by 0.106.0; see that note
+
+Kept as a stub rather than deleted, because the build really was at this version
+and test/version.test.js's rule is that a note must not claim a version the code
+has never been at — a version that existed and has no note is the shape it
+fails on.
+
+0.105.0 carried the first three fixes from the session where Pavel deployed the
+prologue and opened it in Chrome: the time-of-day greeting replacing "Is this
+Player?", the phone's min-height, and the tappable poster. The min-height then
+covered the DEADHEAD wordmark, he caught that in the same session, and the
+fourth fix landed as 0.106.0 before this one was ever deployed.
+
+Everything is described in releases/COMMIT_0.106.0.txt, which is a superset.
+Nothing shipped at 0.105.0.

@@ -84,21 +84,14 @@ if (carsInfo) {
 /* ---- 3. the marketing page --------------------------------------------- */
 const docsFile = path.join(ROOT, 'docs', 'index.html');
 const docs = fs.readFileSync(docsFile, 'utf8');
-const docsPaths = [...docs.matchAll(/<img class="photo" src="([^"]+)"/g)].map((m) => m[1]);
-check('docs/index.html has car-card photos', docsPaths.length > 0, `${docsPaths.length} found`);
+/* The Dec 2026 landing page shows the six cars as plain <img> figures (no
+   silhouette fallback any more), so this only checks that they are there and
+   that every file exists. */
+const docsPaths = [...docs.matchAll(/<img src="(img\/cars\/[^"]+)"/g)].map((m) => m[1]);
+check('docs/index.html has car photos', docsPaths.length > 0, `${docsPaths.length} found`);
 docsPaths.forEach((rel) => {
   check(`docs/${rel} exists`, fs.existsSync(path.join(ROOT, 'docs', rel)));
 });
-/* Every photographed card must keep its onerror handler AND its silhouette,
-   or the graceful-degradation story is only true on the cards someone
-   remembered to wire. Counted, not spot-checked. */
-const shots = [...docs.matchAll(/<div class="shot has-photo">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-check('every .shot.has-photo carries an onerror handler',
-  shots.length === docsPaths.length
-  && shots.every((s) => s.indexOf("classList.add('noimg')") >= 0),
-  `${shots.length} shots vs ${docsPaths.length} imgs`);
-check('every .shot.has-photo still contains its <svg class="carart"> fallback',
-  shots.every((s) => /<svg class="carart"/.test(s)));
 
 /* ---- 4. the three frames are actually three different frames ------------ */
 /* Not a pixel check — just that nobody dropped the same crop into all three

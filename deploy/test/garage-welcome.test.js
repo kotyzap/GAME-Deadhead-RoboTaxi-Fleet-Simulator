@@ -1,0 +1,166 @@
+/* The garage welcome — the bug it originally fixed, and what it became.
+ *
+ * WHAT THIS PROTECTS
+ *
+ * Pavel caught this live (screenshot, 2026-07-31): opening Dallas's empty
+ * garage for the first time showed Paolo's DAY-1 beat 1 — the Austin-only
+ * "the car you already own, register it for free" script — over a garage
+ * that has no such option. Root cause: openGarage()'s rayShow(1) call only
+ * ever checked raySeen(1)/S.ray.skipped/S.cars.length, never S.ray.guided —
+ * and S.ray.seen is rebuilt to [] by newFleet() on EVERY city (by design),
+ * so raySeen(1) goes false again the moment a player reaches any new city's
+ * empty garage, replaying a script written for a city that isn't Austin.
+ *
+ * v0.110.0 UPDATE: the on-screen card this section describes is GONE.
+ * garageWelcomeHtml() — the copy: city name, goal.text, the three doors into
+ * a first car, the exp-<city> requirement, the competency deal — is still
+ * exactly what it was and is still exercised below, because
+ * cityArrivalHtml() (city-arrival.test.js) calls it verbatim rather than
+ * duplicating it. What changed is the SCREEN: Pavel, having just seen the
+ * prologue's phone render, asked for city arrivals to use it too
+ * (storyplan.md's city-arrival note), and chose "replace the old card
+ * outright" over running both. So this file no longer asserts
+ * S.ray.cur==='garagewelcome' — it asserts #prologue opened instead, and
+ * leaves the CONTENT checks about garageWelcomeHtml() untouched, because
+ * that text still exists and still has to be right.
+ *
+ * Three things this file has to prove:
+ *   1. Beat 1 can now ONLY ever fire while S.ray.guided is true (i.e. the
+ *      one city actually running the scripted Day-1 tutorial) — never
+ *      again in Dallas/Miami/Tampa/Orlando's empty garage.
+ *   2. A REAL replacement exists there instead: the city-arrival phone,
+ *      whose message is built from a welcome that promotes the city,
+ *      mentions both doors into a first car (the ordinary buy/rent/finance
+ *      AND the manufacturer promo, if one is showing), and ties back to the
+ *      application (northstarplan.md §5) — Pavel's actual ask, not just a
+ *      bug fix.
+ *   3. Dismissing it does not disable the whole tutorial.
+ *
+ * Run: node test/garage-welcome.test.js  (or: npm test)
+ */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+const GAME = path.join(__dirname, '..', '..', 'deadhead.html');
+
+let failures = 0;
+function check(label, cond, detail) {
+  if (cond) { console.log(`  ok   ${label}`); return }
+  console.error(`  FAIL ${label}${detail ? ' — ' + detail : ''}`);
+  failures++;
+}
+
+function loadableScript(html) {
+  return html
+    .replace(/<script[^>]+src=["']https:\/\/cdnjs\.cloudflare\.com[^>]*><\/script>/i, '')
+    .replace(/<script[^>]+src=["']cloud\.js["'][^>]*><\/script>/i, '')
+    .replace(/<link[^>]+href=["']https:\/\/[^"']*["'][^>]*>/gi, '');
+}
+
+(async () => {
+  console.log('the garage welcome (and the beat-1-in-Dallas bug it fixes)');
+
+  const dom = new JSDOM(loadableScript(fs.readFileSync(GAME, 'utf8')), {
+    url: 'http://localhost/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    beforeParse(window) {
+      window.matchMedia = window.matchMedia || function (q) {
+        return { matches: false, media: q, addEventListener() {},
+          removeEventListener() {}, addListener() {}, removeListener() {} };
+      };
+      window.fetch = () => Promise.reject(new Error('offline in test'));
+    },
+  });
+  await new Promise((r) => setTimeout(r, 60));
+
+  const w = dom.window;
+  const A = w.DH_ACT1;
+  const S = w.DH;
+  const $ = (id) => w.document.getElementById(id);
+
+  check('DH_ACT1 exposes the garage-welcome surface',
+    !!A && typeof A.garageWelcomed === 'function' &&
+    typeof A.garageWelcomeHtml === 'function' && typeof A.showCityArrival === 'function');
+  if (!A) process.exit(1);
+
+  const prologueOpen = () => $('prologue') && $('prologue').hidden === false;
+
+  // ==== the actual bug: beat 1 must not fire in Dallas ========================
+  // Reproduces the exact scenario from the screenshot — a real Dallas
+  // arrival: guided=false, day1Done=true (newFleet() already computes both
+  // correctly per-city), S.ray.seen freshly reset to [] (also newFleet()'s
+  // normal behaviour), S.cars.length===0.
+  A.newFleet('dallas', { keepCompanyCash: true });
+  S.cash = 1e6; A.PROG().companyCash = 1e6;
+  check('setup: this Dallas arrival is NOT the guided tutorial', S.ray.guided === false);
+  check('setup: S.ray.seen is genuinely empty (the fact that used to cause the bug)',
+    S.ray.seen.length === 0);
+  A.openGarage();
+  check('beat 1 (Austin\'s "you already own a car" script) does NOT fire in Dallas',
+    S.ray.cur !== 1, String(S.ray.cur));
+  check('the city-arrival phone fires instead (v0.110.0 replaced the ray-card here)',
+    prologueOpen());
+
+  // ==== the welcome message itself (still generated by garageWelcomeHtml(),
+  // just now embedded in cityArrivalHtml() rather than shown in its own card) ==
+  const html = A.garageWelcomeHtml('dallas');
+  check('mentions Dallas by name', /Dallas/.test(html));
+  check('quotes the city\'s own goal.text (Paolo\'s existing voice, not new copy)',
+    html.indexOf(A.CITIES.dallas.goal.text) >= 0);
+  check('mentions all three doors into a first car',
+    /buy/i.test(html) && /finance/i.test(html) && /rent/i.test(html));
+  check('ties back to the application — names the exp-dallas requirement',
+    html.indexOf(A.reqById('exp-dallas').name) >= 0);
+  check('mentions the competency deal mapped to this city (comp-profit -> Truck)',
+    /Truck/.test(html) && /profitable shifts in a row/i.test(html));
+
+  // dismiss the still-open Dallas arrival before moving on, exactly as a
+  // player clicking "Got it" would
+  $('pro-decline').click();
+  check('dismissing closes the phone', $('prologue').hidden === true);
+
+  // ==== one-shot per city =====================================================
+  check('markGarageWelcomed latched for Dallas', A.garageWelcomed('dallas') === true);
+  A.openGarage();
+  check('opening the (still empty) garage again does NOT re-show the arrival phone',
+    !prologueOpen());
+
+  // ==== dismissing safely — must NOT disable the whole tutorial ==============
+  A.newFleet('miami', { keepCompanyCash: true });
+  S.cash = 1e6; A.PROG().companyCash = 1e6;
+  A.openGarage();
+  check('setup: Miami\'s arrival is showing', prologueOpen());
+  check('S.ray.skipped is false before dismissing', S.ray.skipped === false);
+  $('pro-decline').click();
+  check('"Got it" just closes the phone', $('prologue').hidden === true);
+  check('...and does NOT set S.ray.skipped (which would silence Paolo for good)',
+    S.ray.skipped === false);
+
+  // ==== Austin and SF are excluded — each has (or will have) its own opener ===
+  A.newFleet('austin');
+  S.ray.day1Done = true; S.ray.guided = false; // simulate a returning-to-Austin-garage state, not fresh boot
+  A.openGarage();
+  check('Austin never shows the generic city-arrival phone',
+    !prologueOpen());
+  A.newFleet('sf', { keepCompanyCash: true });
+  S.cash = 1e6; A.PROG().companyCash = 1e6;
+  A.openGarage();
+  check('SF never shows the generic city-arrival phone either (its own opener is a later, separate piece)',
+    !prologueOpen());
+  check('...and compPromoFor(\'sf\') really is null, so the mapping itself agrees',
+    A.compPromoFor('sf') === null);
+
+  // ==== the ACTUAL guided tutorial still gets beat 1 correctly ================
+  // Regression check: the fix must not break the real path it was protecting.
+  A.newFleet('austin');
+  check('a genuinely fresh Austin run IS guided', S.ray.guided === true);
+  S.ray.seen = []; S.ray.cur = null;
+  A.openGarage();
+  check('...and beat 1 fires normally there', S.ray.cur === 1);
+  check('...and the city-arrival phone stays closed for it', !prologueOpen());
+
+  console.log(failures ? `\n${failures} failure(s)` : '\nall good');
+  process.exit(failures ? 1 : 0);
+})();

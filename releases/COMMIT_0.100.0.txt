@@ -1,0 +1,176 @@
+v0.100.0 — Paolo stops repeating himself, plus a switch to turn him off
+
+Numbered 0.100.0, not 1.0.0. The next number after 0.99.0 is a real question
+and this is not the release that answers it: docs-plans/storyplan.md was
+written the same day and most of what it describes — the prologue, the
+Austin rewrite, the two San Franciscos — is still unbuilt. Semver-ish
+sorting in test/version.test.js handles the triple digit correctly; it was
+written for exactly this.
+
+
+THE STORY DISCUSSION CAME FIRST
+
+Pavel wanted to talk about the whole arc before any code. The settled
+decisions are in docs-plans/storyplan.md, and three of them change what this
+game is about:
+
+  - Paolo is ALREADY HIRED in San Francisco. He knows the player because the
+    player's father gave him the number. He is a favour being done.
+  - His motive is NOT a referral bounty (Pavel rejected that explicitly). He
+    wants a loyal, well-paid crew of Supervising Drivers, so everyone in it
+    is happy. He is picking colleagues.
+  - The SF variable is PAY, not fleet size. Hired means a stipend; declining
+    or being rejected means running the meter yourself. `soloSeat`'s one car
+    stays on both paths — making one car the punishment would have made
+    failure and reward look identical on screen and gutted the finale.
+
+None of that is implemented here. This release is step 1 of storyplan.md
+§8's order, which is the cheapest item and the only one fixing a live
+annoyance.
+
+
+THE BUG PAVEL REPORTED
+
+His words: "I really do not need to see message about Book, Incidents in
+advanced cities."
+
+That is a bug, not a preference. S.ray.seen is rebuilt to [] by newFleet()
+on EVERY city switch — deliberately, and it caused a different bug once
+already (the Dallas garage welcome, v0.91.0) — and S.ray.guided is false
+once day one is done. So arriving in Dallas left an empty seen-list and
+rayCheck() re-fired every beat whose predicate still held. The first
+completed ride re-taught the take rate (beat 6). The first wedged car
+re-taught incidents (beat 11).
+
+Beat 15's own source comment has claimed since v0.87.0 that "nothing in this
+file re-fires a seen beat". True within a city. False across one.
+
+
+ALL FIFTEEN BEATS ARE RUN-SCOPED
+
+The plan called for a two-tier audit — run-scoped vs city-scoped — and the
+audit's answer turned out to be unanimous. Every RAY beat teaches a mechanic
+that does not vary by city: the take rate, deadheading, surge, the speed
+control, charging, incidents, the report, the thesis, his one opinion. Not
+one of them carries per-city information.
+
+The things that DO vary per city already live on PROG and are untouched:
+garageWelcomed (the welcome plus this city's exp-<city> requirement),
+compPromoUsed and promoUsed (the two manufacturer doors).
+
+So the fix is a home, not a per-beat table. New PROG.raySeen — additive, no
+PROG_V bump, defensive read-back, the same pattern as promoUsed/app/thread.
+S.ray.seen is untouched and keeps doing its within-city job; raySeen() now
+consults both and re-shows a beat only if NEITHER remembers it.
+
+PROG.raySkipped is here for the same reason. Skipping the tutorial in Austin
+and having it restart in Dallas was the same bug wearing a different hat.
+
+
+A REAL HOLE THE TEST FOUND
+
+rayShow() checked skipped and muted — and never checked SEEN. The seen rule
+lived at the call sites: rayCheck() picks the first unseen ready beat,
+guideCheck() and openGarage() each test raySeen() themselves. Three copies
+of one rule, and any fourth caller got no guarantee at all.
+
+`if(raySeen(n)) return;` now sits in rayShow(), the one door every scripted
+beat comes through. Same class of duplication as the three copies of the
+dispatch rule noted in cameraplan.md.
+
+
+THE PAOLO SWITCH (storyplan.md §4.1)
+
+A Gear row, on by default, HIDDEN until a second city is unlocked — the
+scripted first day is not optional and a brand-new player cannot make an
+informed choice about a narrator they have not met. Counted off
+PROG.unlocked's size rather than S.city!=='austin', because the question is
+"has this player been anywhere else", not "where are they standing".
+
+Labelled "Paolo", not "Tutorial" or "Hints", because that is what it
+silences: a person, not a help system.
+
+It gates the fifteen teaching beats (one check, in rayShow()) and his
+unprompted advice (rayAdvise()). It deliberately does NOT gate the
+story-critical cards — the interview at 9/9, the rejection letter, the
+city-unlock announcement, the finale. Turning the tutor off is not opting
+out of the plot, and those carry progression that is unreachable any other
+way.
+
+Reads PROG.rayMuted directly, writes through progSave(), owns no state of
+its own — deadhead_control_audit_2026_07 found decorative aria-pressed
+flippers fighting render() and settings that were never written to the save,
+and both were real bugs here.
+
+
+TESTS
+
+New test/ray-scope.test.js, 40 checks. The one that matters proves the thing
+that actually broke: teach beat 6 in Austin, run newFleet('dallas'), confirm
+S.ray.seen really is empty (the cause), and confirm the beat is STILL seen.
+Then the same for beat 11 in Miami, then all fifteen at once — reading
+RAY.length rather than hardcoding 15, because hardcoded lists rot in this
+codebase (the achievements funnel bug). Plus: the skip surviving a switch,
+the mute gating teaching beats but not rayShowInterview, the switch's
+save round-trip in BOTH directions, and a fresh guided Austin day still
+firing beat 1 and advancing.
+
+The save round trip is checked explicitly because v0.94.0 shipped two fields
+(compPromoUsed, garageWelcomed) that mark* functions dutifully wrote and
+progSave()/progApply() never carried. Live for one session, silently gone on
+reload.
+
+Three existing test files needed their fixtures updated — not their
+assertions. northstar.test.js, ray-pause-garage.test.js and
+report-beat-timing.test.js all rewound Paolo by rewinding S, which no longer
+rewinds him. Each now clears PROG.raySeen/raySkipped/rayMuted in its own
+setup helper. Worth being explicit: in every case the new behaviour was
+correct and the fixture was relying on the old within-city-only memory.
+
+
+AND A PRE-EXISTING TEST BUG, CAUGHT BY THE CLOCK
+
+company-bank.test.js failed on the way through — nothing to do with this
+work. Its catch-up billing check set parkedAt to "now minus 3 days minus a
+buffer hour" and expected three days billed. But realDaysElapsed() counts
+LOCAL MIDNIGHTS CROSSED, not elapsed hours. The suite happened to run at
+00:11 CEST, so that timestamp landed at 23:11 on the previous calendar day —
+four midnights back — and the billing correctly charged four days.
+
+It failed for exactly one hour in every twenty-four, and had done since it
+was written. The buffer hour existed to keep the timestamp clear of a day
+boundary and did the opposite whenever the boundary was less than an hour
+behind.
+
+Now anchored on today's local midnight minus three whole days, which is
+exactly three midnights at any hour. Verified passing under Europe/Prague,
+UTC, America/Los_Angeles and Asia/Tokyo.
+
+
+FILES
+
+  deadhead.html                        PROG.raySeen/raySkipped/rayMuted,
+                                       raySeen()/raySkippedEver()/rayMuted(),
+                                       markRaySeen()/markRaySkipped(),
+                                       rayShow()'s seen guard, syncRayBtn(),
+                                       the #set-row-ray Gear row
+  deploy/public/index.html             mirrored (parity checked)
+  deploy/test/ray-scope.test.js        new
+  deploy/test/company-bank.test.js     TZ/time-of-day fix (unrelated bug)
+  deploy/test/northstar.test.js        fixture
+  deploy/test/ray-pause-garage.test.js fixture
+  deploy/test/report-beat-timing.test.js fixture
+  deploy/package.json                  ray-scope added to the test chain
+  docs-plans/storyplan.md              new — the whole arc
+
+
+STILL OPEN (storyplan.md §9)
+
+  - what actually causes a rejection at submission. Leading candidate is
+    acceptance rate / declines: you can hit every number and still read as
+    someone who cherry-picks, which is precisely what a man assembling a
+    loyal crew would decline you for.
+  - whether refusing Paolo at 9/9 ships with the two-SF work or later.
+  - the stipend-vs-median-fare number, which decides whether the contract is
+    a trade or just better.
+  - art direction for the independent ending. It is not a fail screen.

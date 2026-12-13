@@ -31,11 +31,23 @@ function check(label, cond, detail) {
 
 console.log('leaderboard display_name (improvements.md P2-18)');
 
+const vm = require('node:vm');
 const src = fs.readFileSync(SRC, 'utf8');
-// The exact leaderboard SELECT, pulled out of the /api/leaderboard handler.
-const m = src.match(/const \{ results \} = await env\.DB\.prepare\(\s*`([\s\S]*?)`\s*\)\.all\(\);/);
-if (!m) throw new Error('could not find the /api/leaderboard SELECT in src/index.js');
-const LB_QUERY = m[1];
+// improve01236 #6: the board statement lives in lbSql() now (the handler is
+// a one-liner), so pull that function out and run the real text — same
+// extraction leaderboard.test.js uses.
+const pieces = [];
+for (const name of ['LB_TOP_N', 'LB_EXCLUDE_USERS']) {
+  const c = src.match(new RegExp('^const ' + name + '\\s*=\\s*([^;]+);', 'm'));
+  if (!c) throw new Error('could not find const ' + name + ' in src/index.js');
+  pieces.push(`const ${name} = ${c[1]};`);
+}
+pieces.push('function lbPlausible() { return "1=1" }');
+const q = src.match(/^function lbSql\(\)\s*\{[\s\S]*?^\}/m);
+if (!q) throw new Error('could not find function lbSql() in src/index.js');
+pieces.push(q[0]);
+pieces.push('lbSql()');
+const LB_QUERY = vm.runInNewContext(pieces.join('\n'));
 
 check('the extracted query uses display_name, not a bare username column',
   /COALESCE\(u\.display_name,\s*u\.username\)/.test(LB_QUERY),
@@ -60,8 +72,7 @@ function shift(userId) {
 shift('u1');
 shift('u2');
 
-const results = db.prepare(LB_QUERY.replace(/\$\{lbPlausible\(\)\}/, '1=1')
-  .replace(/\$\{LB_TOP_N\}/g, '5')).all();
+const results = db.prepare(LB_QUERY).all();
 
 check('the board shows the DISPLAY name for an account that set one',
   results.some((r) => r.username === 'Speedy'));

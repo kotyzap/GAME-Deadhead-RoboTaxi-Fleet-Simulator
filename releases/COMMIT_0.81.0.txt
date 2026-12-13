@@ -1,0 +1,123 @@
+v0.81.0 — One dispatch rule, the target car on the offer row, satellite by default
+
+Three changes, all from the 2026-07-31 camera discussion (docs-plans/
+cameraplan.md, which records the full agreed design — this release ships
+steps 1-3 of it; the three-state focus/follow camera and the vehicle-card
+move into Fleet roster are still plan only).
+
+
+1. pickCar(ride) — the dispatch rule stops being three rules
+
+Pavel asked for the offer row to tell him which car a ride would go to.
+The blocker was that "which car gets this?" was implemented three times:
+
+  - assign() — the real one, and the only one allowed to act
+  - previewDeadhead() — a hand-maintained mirror for the zone-chip tint,
+    shipped in 0.80.0 with a comment conceding it "must be kept in lockstep
+    with assign()"
+  - deadheadKm() — the offer row's deadhead figure
+
+Two of the three had already drifted. deadheadKm() checked only
+state==='idle': it ignored c.chQueue (a car already ordered to a charger)
+and the CFG.reserveSoc range guard, so it could quote a deadhead measured
+from a car assign() would have refused. It also returned null — rendering
+"no car free" — whenever every car was busy, even though assign() would
+happily have QUEUED the ride on one. Naming the car would have needed a
+fourth copy, and a label naming a different car than the click hands the
+ride to is worse than no label at all.
+
+So the selection came out into `pickCar(ride)`, which returns
+`{car, mode:'idle'|'queue', dh}` or null and is the single answer everyone
+now asks for:
+
+  - assign() calls it and applies the result; it is still the only function
+    that mutates ride.car / c.queue / c.state
+  - offerTarget(o) (new) wraps it for the offer row, adding the car's
+    current queue depth
+  - deadheadKm(o) is now offerTarget(o).dh — both old bugs fixed by
+    deletion rather than by patching
+  - previewDeadhead() drops ~25 lines and calls pickCar() with a synthetic
+    {p,km:PREVIEW_TRIP_KM} ride; lockstep is now structural, not remembered
+
+pickCar() is PURE — it mutates nothing. That matters because the zone chips
+and the offer rows both call it every render() tick. Note it reads
+`c.queue||[]` rather than assign()'s old `c.queue=c.queue||[]`: creating
+that array was a side effect that would otherwise fire dozens of times a
+second. assign() now creates it just before pushing.
+
+pickCar/offerTarget are on window.DH_ACT1 for the new test.
+
+
+2. The offer row names the target car
+
+`1.6 mi deadhead -> CB-01 (next)` replaces `1.6 mi deadhead`. Where the
+winner is an idle car it is just the id; where it is a BUSY car the row also
+says where in that car's work the ride would land, because that is the
+smart-dispatch decision (0.66.0) made visible — stacked behind existing work
+rather than served now. A busy car with an empty queue takes it "(next)";
+with fares already stacked it reads "(behind 2)", i.e. two must finish first.
+"queue 0" was the first draft of that suffix and read as though nothing was
+queued at all, which is the opposite of what it means. Where nobody can take
+the ride, the row still reads "no car free" exactly as before.
+
+IT IS NOT ON THE ACCEPT BUTTON, and that was deliberate — two scars:
+
+  - .acc's label is already the longest string on the card and clips to
+    "Accept Univ..." on narrow tiers (see the .acc/.lbl CSS comments)
+  - #offer-list is only rebuilt when `offerSig` changes, and the deadhead
+    figure is deliberately excluded from that signature — folding a live
+    per-car value in would rebuild the list on every car movement, which is
+    exactly how Accept clicks got eaten in 0.68.0
+
+The row already carried the deadhead figure and already accepted the same
+~1s lag by design, so the car id rides along for free.
+
+
+3. Satellite is the default map style
+
+`S.mapStyle` defaults to 'satellite' (Pavel: "make photos as default in the
+map, it looks cool when zoomed"), which is also what the focus/follow
+camera in cameraplan.md is built for — a car centred over real imagery
+reads as a chase cam in a way a road diagram never does.
+
+Night mode needed NO new work: `#map.night.map-sat .leaflet-tile-pane`
+already dims (brightness .55 / saturate .85) instead of inverting, so
+satellite doesn't turn into a photo negative after dark. That rule has been
+in place since satellite was added.
+
+An existing save keeps its own mapStyle — a default is for a fresh run and
+must never overwrite a style the player is already looking at. A FRESH RUN
+IS THEREFORE THE ONLY HONEST TEST OF THIS.
+
+Fixed while here: the load path assigned S.mapStyle directly and nothing
+repainted the settings button, so a save could open with the map showing
+one style and the button naming the other. Invisible until now only because
+the default matched what nearly every save held — flipping the default
+would have made the mismatch the common case. Both the load path and
+setMapStyle() now funnel through paintMapStyle(), so the tile layer, the
+.map-sat class and the button label can no longer disagree.
+
+
+TESTS
+
+New: test/pick-car.test.js, wired into npm test.
+
+  - pickCar, offerTarget and assign name the same car for every pickup
+    (the contract; if it breaks the offer row starts lying)
+  - pickCar is pure: no state write, no ride attached, and specifically no
+    c.queue created on a car that has never had a ride
+  - the guards deadheadKm() used to skip are honoured — a chQueue'd car and
+    a nearly-flat car are both refused, and deadheadKm agrees
+  - an all-busy fleet names the car that would be queued, with the depth
+    BEFORE this ride joins, instead of reporting "no car free"
+  - the RENDERED row names a car, and a busy car with an empty queue reads
+    "(next)" rather than any zero count
+  - previewDeadhead still returns Infinity (not null) for "nobody can take
+    it" — the tint scale depends on that, and it is the one place the return
+    shape deliberately differs from offerTarget()'s
+  - satellite default, and state/class/label moving as one
+
+The fleet in that test is built by acquiring until the cap refuses rather
+than assuming a car count, because Act 1 caps the opening fleet
+(OPENING_CAP/effCap) and SF's soloSeat allows exactly one — a hardcoded
+three-car setup would pass in Austin and break elsewhere.

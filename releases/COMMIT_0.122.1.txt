@@ -1,0 +1,46 @@
+v0.122.1 — panel help (i) moved off the collapse chevron
+
+BUG
+
+Every collapsible panel header (Fleet roster, Platforms, Rapid network,
+Books, Incidents, Messages, Application, Offers) laid out its (i) help
+button immediately before the collapse chevron (.p-head::after) at the far
+right edge — <h2> title, then the tag/count, then (i), then chevron, all
+pushed right by the tag's margin-left:auto. On a phone the (i) and the
+chevron ended up touching: two small tap targets with no clearance between
+them, so a tap meant for one could land on the other (Pavel, 2026-08-01,
+screenshot — "Move it").
+
+FIX
+
+The (i) button now sits right after the <h2> title instead of after the
+tag, in all eight panel headers. The tag keeps its own margin-left:auto, so
+it (and the chevron trailing it via ::after) still gets pushed to the far
+right — the reorder alone puts the tag's full width between (i) and the
+chevron at every breakpoint, not just on mobile.
+
+`.p-head .ihelp:only-of-type{margin-left:auto}` was deleted: `:only-of-type`
+matches on element type (there is only ever one <button> in a .p-head), not
+on whether a tag is present, so it fired unconditionally and would have
+pushed the (i) straight back to the right edge, undoing the reorder. It
+looks to have been dead weight even before this change — every existing
+panel header already carries a tag, so `.p-head .tag{margin-left:auto}`
+alone was already doing the real work.
+
+`.p-head .tag+.ihelp{margin-left:7px}` (order-dependent spacing for the old
+tag-then-(i) layout) is also gone — the container's own `gap:9px` already
+spaces every child, (i) included, so nothing replaces it.
+
+TESTS
+
+npm test — full suite green (71 files). tablet-sidebar-collapse.test.js
+specifically re-verifies clicking (i) still does not toggle the panel
+underneath it (order-independent, uses querySelector, unaffected by the
+markup reorder). check-parity clean.
+
+FILES
+
+  deadhead.html               (i)/tag markup order swapped in all 8 p-head
+                              blocks; CSS comment + only-of-type/tag+.ihelp
+                              rules updated; VERSION 0.122.1
+  deploy/public/index.html    mirrored (parity checked)

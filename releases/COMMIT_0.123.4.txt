@@ -1,0 +1,80 @@
+v0.123.4 — beat 1 trimmed of duplicated intro; mobile topbar icons rejoin row 1; bottom-bar overlap mitigated
+
+BUG (1) — beat 1 doubling the prologue
+
+Pavel, 2026-08-01, comparing the garage's first RAY card against the
+prologue's opening messages: "I went through black initial messages and
+this is the message that welcomes me. Isn't it irrelevant or doubling the
+info?" Right — beat 1 opened with "My name is Paolo Cortez. Forty-one
+years in a cab before I got out, while getting out was still my idea.",
+and the player had already read exactly that, almost word for word, on
+the phone a few taps earlier (prologueBeats()'s first and third cards).
+
+FIX
+
+Trimmed beat 1 to "Welcome to Deadhead Robotaxi Fleet Ops. {ITOLD}..." —
+dropped the name/backstory sentence, kept everything the prologue does
+NOT already cover: the garage-app framing, the {ITOLD} greeting, and the
+practical register/rent/finance-by-tonight instructions. The portrait
+(pic:'austin') stays — the prologue never shows Paolo's face, so beat 1
+is still the first time the player sees him, just not the first time
+they're told his name.
+
+BUG (2) — Exit/Settings stranded on their own topbar row
+
+Pavel, mobile screenshot: on narrow phones the topbar grew a fourth row
+holding nothing but the Exit and Settings icon buttons, while the city
+picker sat pushed hard right on row 1 with empty space around it.
+"Mobile: Can you move city next to version and those two buttons move to
+the first row."
+
+FIX
+
+New layoutTopbarIcons(): on phones (MOBILE matchMedia) it reparents the
+real #exit-btn/#settings-btn elements (same nodes, same ids/handlers —
+the same move-not-clone pattern already used for the console panel) into
+a new #tb-info-icons slot inside .tb-info, pushed to the row's far edge
+via margin-left:auto. .citypick's own margin-left:auto was dropped (now
+margin-left:0) so it sits right after the brand/version chip instead of
+at the far edge — #tb-info-icons inherited that job. Runs once at boot
+and again on every MOBILE breakpoint crossing; reverses cleanly back to
+.tb-ctrls above 760px.
+
+BUG (3) — mobile browser chrome hiding the Accept button
+
+Pavel, screenshot from mobile Chrome: the browser's own bottom toolbar
+sat over the blue Accept button on a message card. env(safe-area-inset-
+bottom) only covers OS-level insets (and only with viewport-fit=cover,
+which this project deliberately doesn't set) — it does not know about a
+browser's own chrome, which can't be measured from CSS at all.
+
+FIX (best-effort, not a full solve)
+
+Increased the flat bottom clearance on #ray (phone tier: 10px → 28px +
+env()) and #prologue (base: 18px → 18px + env(); phone tier: new 28px +
+env() rule; short-landscape tier: 12px → 20px + env()). This is a
+mitigation, not a fix — no CSS can measure a mobile browser's toolbar
+height — documented in-code so a future pass doesn't re-derive the same
+dead end.
+
+TESTS
+
+city.test.js's row-1-sharing invariant updated: it used to hardcode
+.citypick{margin-left:auto}, which the topbar-icon fix intentionally
+removed. Now asserts .citypick{margin-left:0} and
+.tb-info-icons{margin-left:auto} instead — same invariant (brand doesn't
+claim a full line), updated for which element claims the row's far edge.
+No test asserted beat 1's literal name/backstory text, so nothing else
+broke on that trim. Full suite green (74 files, run in 5 chunks).
+check-parity clean.
+
+FILES
+
+  deadhead.html               RAY[] beat 1 text trim + comment; new
+                              #tb-info-icons/#tb-ctrls-icons-anchor markup,
+                              layoutTopbarIcons(), .citypick{margin-left:0},
+                              #ray/#prologue bottom-offset increases;
+                              VERSION 0.123.4
+  deploy/public/index.html    mirrored (parity checked)
+  deploy/test/city.test.js    row-1-sharing invariant updated for the new
+                              citypick/#tb-info-icons margin split
