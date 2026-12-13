@@ -2765,27 +2765,44 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
    splashBackdrop()/splashHide(). */
 #splash.splash-back{z-index:80;animation:none;opacity:1;visibility:visible}
 #splash.splash-back .splash-load{display:none}
-/* The blurred surround. Same image, scaled past the viewport and blurred,
-   so the letterboxed bars around .splash-bg read as an out-of-focus
-   continuation of the art rather than as black voids. scale(1.12) hides the
-   transparent edge blur() leaves at the element's own boundary. */
-.splash-fill{position:absolute;inset:0;
-  background:url('deadhead-splash-wide.jpg') center/cover no-repeat;
-  background-color:#0b0c0f;
-  filter:blur(28px) saturate(1.15) brightness(.55);transform:scale(1.12)}
-/* CONTAIN, not cover (v0.58.0): on an ultrawide, cover cropped the top and
-   bottom off the art, and the DEADHEAD title lives at the top — Pavel hit
-   exactly that. contain guarantees the whole composition is visible at any
-   aspect ratio; .splash-fill behind it is what stops the leftover space
-   looking empty. */
+/* v0.125.1 (Pavel, 2026-12-13: the old title-card render was generated long
+   ago). The backdrop is now the game's own office pair — the SAME ROOM the
+   prologue uses: northstar-ad-wide.jpg (dusk) by default, and
+   northstar-hired-wide.jpg (daylight) when .splash-day is set by the inline
+   script right after the #splash markup (light theme AND the player's own
+   daytime; anything else stays dusk). The DEADHEAD title is live text
+   (.splash-title), no longer baked into the picture, so the photo can
+   simply COVER any aspect ratio — nothing important is left to crop, and
+   the old blurred .splash-fill letterbox layer is gone. The title sits
+   top-left, the dark ceiling in both photos, and clear of #intro's
+   bottom-aligned frame when the splash stays on as its backdrop. */
 .splash-bg{position:absolute;inset:0;
-  background:url('deadhead-splash-wide.jpg') center/contain no-repeat}
-/* Portrait crop: a real device held upright, OR a narrow desktop window —
-   keyed to shape, not to a device-class width, same reasoning as #intro's
-   own narrow-tier note two blocks down about not conflating the two. */
+  background:url('northstar-ad-wide.jpg') 50% 50%/cover no-repeat}
+#splash.splash-day .splash-bg{background-image:url('northstar-hired-wide.jpg')}
+.splash-bg::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(160deg,rgba(8,10,14,.78) 0%,rgba(8,10,14,.3) 36%,rgba(8,10,14,0) 58%)}
+/* v0.125.2: the same two photos as short looping clips (fog/haze drifting,
+   made from these exact stills, so frame 1 IS the photo). The video sits on
+   top of the still and only fades in once it is actually playing — a slow
+   connection, blocked autoplay or reduced motion just leaves the photo. The
+   scrim (::after) is a later sibling in paint order, so it stays on top. */
+.splash-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:50% 50%;opacity:0;transition:opacity .6s ease}
+.splash-vid.on{opacity:1}
+/* Upright screens see a tall slice of a wide photo: aim it at the skyline. */
 @media (orientation:portrait){
-  .splash-bg,.splash-fill{background-image:url('deadhead-splash-portrait.jpg')}
+  .splash-bg{background-position:56% 50%}
+  .splash-vid{object-position:56% 50%}
+  #splash.splash-day .splash-bg{background-position:70% 50%}
+  #splash.splash-day .splash-vid{object-position:70% 50%}
 }
+.splash-title{position:absolute;z-index:1;left:clamp(20px,5vw,72px);top:clamp(24px,6vh,64px);
+  color:#fff;font-family:Inter,sans-serif;text-shadow:0 2px 18px rgba(0,0,0,.55)}
+.splash-title b{display:block;font-size:clamp(40px,7vw,96px);line-height:1;
+  font-weight:600;letter-spacing:.14em}
+.splash-title small{display:block;margin-top:clamp(8px,1.2vw,16px);
+  font-size:clamp(11px,1.05vw,14px);font-weight:600;letter-spacing:.3em;
+  text-transform:uppercase;color:#C3C8D0}
 /* Centred and larger (v0.58.0, Pavel's ask). Was bottom-anchored at 9vh,
    which on the wide crop sat it over the roadway detail and read as small. */
 .splash-load{position:relative;z-index:1;
@@ -4068,8 +4085,8 @@ body.pshell.ps-sheet:has(#inc-alert:not([hidden])) #offer-bar{top:156px}
      already uses behind "Resume operations", just sourced from the image
      rather than from a flat colour. -->
 <div id="splash" role="status" aria-live="polite" aria-label="Loading Deadhead">
-  <div class="splash-fill" aria-hidden="true"></div>
-  <div class="splash-bg"></div>
+  <div class="splash-bg"><video class="splash-vid" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+  <div class="splash-title" aria-hidden="true"><b>DEADHEAD</b><small>Robotaxi fleet simulator</small></div>
   <!-- splash-ver text is set alongside $('ver') below, once VERSION exists —
        the splash markup renders long before that script runs, so it starts
        empty rather than hardcoding a version here that could drift from the
@@ -4077,6 +4094,23 @@ body.pshell.ps-sheet:has(#inc-alert:not([hidden])) #offer-bar{top:156px}
        be 'Loading ...v0.6x'"). -->
   <div class="splash-load">Loading<span class="splash-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="splash-ver" id="splash-ver"></span></div>
 </div>
+<!-- Picks the daylight photo before first paint (v0.125.1): light theme AND
+     the player's own clock says day (06:00-17:59, the same window
+     prologueOfficeArt() uses). A saved night theme, or night time, keeps the
+     dusk default. Only ever ADDS a class - the splash is still visible with
+     no script at all. -->
+<script>(function(){try{var h=new Date().getHours(),el=document.getElementById('splash'),day=false;
+try{day=localStorage.getItem('dh-theme')!=='night'&&h>=6&&h<18}catch(e){}
+if(day)el.classList.add('splash-day');
+/* The moving version (v0.125.2). Skipped for reduced motion, data saver, or
+   a browser that cannot play mp4 - the photo underneath is the splash. */
+var v=el.querySelector('.splash-vid'),c=navigator.connection;
+if(!v||!v.canPlayType||!v.canPlayType('video/mp4'))return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+if(c&&c.saveData)return;
+v.addEventListener('playing',function(){v.classList.add('on')});
+v.muted=true;v.src=day?'deadhead-splash-day.mp4':'deadhead-splash-dusk.mp4';
+var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}})();</script>
 
 <img id="bgmap" src="" alt="" aria-hidden="true">
 <div id="bgtint"></div>
@@ -14878,7 +14912,7 @@ const SLOTS=['slot1','slot2','slot3'];
    SAVE_V above is the STATE SHAPE version and moves only when the
    snapshot format changes — the two are deliberately independent, so
    shipping 0.9.0 does not invalidate 0.8.0 saves. */
-const VERSION='0.125.0';
+const VERSION='0.125.2';
 
 function snapshot(){
   return {
@@ -19544,11 +19578,20 @@ var splashLoading=true;
 /* Keep the artwork, lose the loading pill, and get out from in front of
    #intro. Idempotent, and un-hides itself — showIntro() can call this after
    splashDone() has already hidden the splash. */
+/* The looping clip must not keep decoding behind the console once the splash
+   is gone; it resumes if the splash comes back as the intro's backdrop. A
+   no-op when no clip was loaded (reduced motion, data saver, tests). */
+function splashVid(on){
+  const v=document.querySelector('#splash .splash-vid');
+  if(!v||!v.getAttribute('src')) return;
+  try{ if(on){ const p=v.play(); if(p&&p.catch) p.catch(function(){}) } else v.pause() }catch(e){}
+}
 function splashBackdrop(){
   const el=$('splash'); if(!el) return;
   el.classList.remove('splash-out');
   el.classList.add('splash-back');
   el.hidden=false;
+  splashVid(true);
   const intro=$('intro');
   if(intro) intro.classList.add('intro-onsplash');
 }
@@ -19558,6 +19601,7 @@ function splashBackdrop(){
 function splashHide(){
   const el=$('splash'); if(!el) return;
   el.hidden=true;
+  splashVid(false);
   el.classList.remove('splash-back','splash-out');
   const intro=$('intro');
   if(intro) intro.classList.remove('intro-onsplash');

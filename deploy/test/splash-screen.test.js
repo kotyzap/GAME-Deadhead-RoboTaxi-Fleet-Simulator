@@ -90,32 +90,48 @@ async function run(file) {
     return !!intro && !!(el.compareDocumentPosition(intro) & w.Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  // ---- images exist on disk and are wired into the stylesheet ------------
+  // ---- v0.125.1: office photo pair + live title --------------------------
+  // The old baked title-card render is gone. The backdrop is the prologue's
+  // office pair (dusk default, daylight via .splash-day) and DEADHEAD is
+  // live text, so the photo can cover any aspect ratio with nothing to crop.
   const dir = path.dirname(file);
-  check('deadhead-splash-wide.jpg exists next to this HTML file',
-    () => fs.existsSync(path.join(dir, 'deadhead-splash-wide.jpg')));
-  check('deadhead-splash-portrait.jpg exists next to this HTML file',
-    () => fs.existsSync(path.join(dir, 'deadhead-splash-portrait.jpg')));
-  check('.splash-bg references the wide image by default',
-    () => /\.splash-bg\{[^}]*deadhead-splash-wide\.jpg/.test(src));
-  check('an orientation:portrait rule swaps in the portrait image',
-    () => /@media \(orientation:portrait\)\{[^}]*deadhead-splash-portrait\.jpg/.test(src));
+  check('northstar-ad-wide.jpg (dusk) exists next to this HTML file',
+    () => fs.existsSync(path.join(dir, 'northstar-ad-wide.jpg')));
+  check('northstar-hired-wide.jpg (daylight) exists next to this HTML file',
+    () => fs.existsSync(path.join(dir, 'northstar-hired-wide.jpg')));
+  check('.splash-bg shows the dusk office by default, cover-fitted',
+    () => /\.splash-bg\{[^}]*northstar-ad-wide\.jpg[^}]*\/cover/.test(src));
+  check('.splash-day swaps in the daylight office',
+    () => /#splash\.splash-day \.splash-bg\{[^}]*northstar-hired-wide\.jpg/.test(src));
+  check('the old baked title-card images are no longer referenced by the splash',
+    () => !/deadhead-splash-(wide|portrait)\.jpg'\)/.test(src));
+  check('the blurred letterbox layer is gone',
+    () => !el.querySelector('.splash-fill'));
+  check('DEADHEAD is live text on the splash',
+    () => { const t = el.querySelector('.splash-title b'); return !!t && t.textContent === 'DEADHEAD'; });
+  check('the day/night pick runs inline right after #splash and only ever ADDS a class',
+    () => { const sc = el.nextElementSibling;
+            return !!sc && sc.tagName === 'SCRIPT' && /classList\.add\('splash-day'\)/.test(sc.textContent) &&
+                   /dh-theme/.test(sc.textContent) && !/hidden/.test(sc.textContent); });
 
-  // ---- ULTRAWIDE FRAMING (v0.58.0) ---------------------------------------
-  // The bug Pavel hit: a single cover-sized layer crops the top and bottom
-  // on a 21:9 display, and the DEADHEAD title lives at the top. contain
-  // guarantees the whole composition survives any aspect ratio; the blurred
-  // .splash-fill behind it is what stops the letterbox bars reading as void.
-  check('#splash has a separate blurred fill layer behind the artwork',
-    () => !!el.querySelector('.splash-fill'));
-  check('.splash-bg uses contain, never cover — the title must not be cropped',
-    () => /\.splash-bg\{[^}]*center\/contain/.test(src) &&
-          !/\.splash-bg\{[^}]*center\/cover/.test(src));
-  check('.splash-fill uses cover + blur, so it fills any aspect ratio',
-    () => /\.splash-fill\{[^}]*center\/cover/.test(src) &&
-          /\.splash-fill\{[^}]*filter:blur\(/.test(src));
-  check('the portrait swap covers BOTH layers, not just the sharp one',
-    () => /@media \(orientation:portrait\)\{\s*\.splash-bg,\.splash-fill\{/.test(src));
+  // ---- v0.125.2: looping clips over the stills ---------------------------
+  check('deadhead-splash-day.mp4 and deadhead-splash-dusk.mp4 exist next to this HTML file',
+    () => fs.existsSync(path.join(dir, 'deadhead-splash-day.mp4')) &&
+          fs.existsSync(path.join(dir, 'deadhead-splash-dusk.mp4')));
+  check('each clip is small enough for a loader (< 1 MB)',
+    () => ['day', 'dusk'].every((n) => fs.statSync(path.join(dir, `deadhead-splash-${n}.mp4`)).size < 1e6));
+  check('the clip element is muted, looping, inline and loads nothing by itself',
+    () => { const v = el.querySelector('.splash-bg video.splash-vid');
+            return !!v && v.hasAttribute('muted') && v.hasAttribute('loop') &&
+                   v.hasAttribute('playsinline') && v.getAttribute('preload') === 'none' && !v.hasAttribute('src'); });
+  check('the clip stays invisible until it is really playing (still photo is the fallback)',
+    () => /\.splash-vid\{[^}]*opacity:0/.test(src) && /\.splash-vid\.on\{opacity:1\}/.test(src));
+  check('the inline script skips the clip for reduced motion and data saver',
+    () => { const t = el.nextElementSibling.textContent;
+            return /prefers-reduced-motion/.test(t) && /saveData/.test(t) &&
+                   /deadhead-splash-day\.mp4/.test(t) && /deadhead-splash-dusk\.mp4/.test(t); });
+  check('splashHide() pauses the clip via splashVid()',
+    () => /function splashHide\(\)\{[\s\S]{0,120}splashVid\(false\)/.test(src));
 
   // ---- the loading pill is centred, not bottom-anchored (v0.58.0) --------
   check('#splash centres its pill (align-items:center, not flex-end)',

@@ -1,0 +1,16 @@
+v0.125.2 — The splash moves
+
+The two office photos now play as short looping clips made in Google Flow
+from the exact same stills, so the first frame is the photo: time-lapse fog
+and clouds over the city at dusk, clouds and haze with a low sun by day. The
+room and camera stay still; the wall monitors change.
+
+- deadhead-splash-dusk.mp4 (10 s, plays forward then back so dusk-to-night
+  never jumps) and deadhead-splash-day.mp4 (5 s, dissolves back to its first
+  frame). 720p, no audio, under 1 MB each.
+- The clip fades in over the still only once it is playing; the still stays
+  for reduced motion, data saver, blocked autoplay or a slow connection.
+- The clip is paused when the splash goes away and resumes when the splash
+  returns as the intro backdrop.
+
+Tests: deploy/test/splash-screen.test.js.

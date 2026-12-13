@@ -1,0 +1,18 @@
+v0.125.1 — New splash screen: the office, by day or by dusk
+
+The old loading image was an early generated title card (wrong URL, made-up
+studio logos and rating badge baked in). Replaced with the game's own San
+Francisco operations-centre art, the same room the prologue uses:
+
+- Dusk office (northstar-ad-wide.jpg) by default.
+- Daylight office (northstar-hired-wide.jpg) when the theme is light AND the
+  player's own clock says day (06:00-17:59). Night theme or night time = dusk.
+- DEADHEAD / "Robotaxi fleet simulator" is live text, top-left, so the photo
+  covers any screen shape; the blurred letterbox layer is removed.
+- Loading pill, timings and the hand-over to the intro video / account card
+  are unchanged.
+
+deadhead-splash-wide.jpg / deadhead-splash-portrait.jpg are no longer used by
+the game (files left in place).
+
+Tests: deploy/test/splash-screen.test.js updated.
