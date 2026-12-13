@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-hero-dusk.jpg">
-  <img width="1600" height="900" alt="Deadhead — a robotaxi fleet simulator. The empty fleet office above San Francisco." src="docs/img/readme-hero-day.jpg" />
+  <img width="100%" alt="Deadhead — a robotaxi fleet simulator. The empty fleet office above San Francisco." src="docs/img/readme-hero-day.jpg" />
 </picture>
 
 # DEADHEAD
