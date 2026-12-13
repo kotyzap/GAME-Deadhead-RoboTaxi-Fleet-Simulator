@@ -1,6 +1,9 @@
 # Deadhead — Positioning & Messaging
 
-*v2 · 2026-07-27 · for game.deadhead.workers.dev · live build 0.39.5, tree at 0.40.0*
+*v3 · 2026-08-01 · for game.deadhead.workers.dev · live build 0.120.0. Everything in this
+version was checked against the current `deadhead.html`/`cloud.js`, not carried over from
+v2 — the game shipped an entire narrative layer (prologue, application/hiring loop,
+finale) since this doc was last touched, and none of it was in here at all.*
 
 ---
 
@@ -34,8 +37,8 @@ The four audiences in play, ranked by how well the product actually serves them:
 |---|---|---|
 | **Sim / management players** | deadhead miles, TOU tariffs, cost-per-mile breakdown, the buy/finance/rent trilemma | — **this is the lead** |
 | EV enthusiasts | a real spec ladder, real service areas, real charger networks | Reachable, but they'll argue about the manufacturer, not about your game. Great *second* wave, terrible first impression. |
-| HN / builder crowd | one 800 KB HTML file, no build step, Cloudflare free tier, offline | Excellent Show HN, but the thread becomes about architecture and the players don't stick. Use as a **separate** launch beat. |
-| Gig-economy / labour | "you are the person the driver got replaced by" | Highest share potential, highest flame risk. Keep it in the *text* of the game (Paolo's fourteen messages) — don't lead marketing with it. |
+| HN / builder crowd | one 1.25 MB HTML file, no build step, Cloudflare free tier, offline | Excellent Show HN, but the thread becomes about architecture and the players don't stick. Use as a **separate** launch beat. |
+| Gig-economy / labour | "you are the person the driver got replaced by" | Highest share potential, highest flame risk. Keep it in the *text* of the game (Paolo's story, §4b) — don't lead marketing with it. |
 
 **The rule:** lead with the *system*, let people discover the *theme*. A sim player who
 arrives for tariff optimisation and leaves thinking about Paolo's last message is converted.
@@ -120,12 +123,15 @@ player the thing isn't finished with them.
 
 | # | city | permit | fleet cap | goal | the thing about it |
 |---|---|---|---|---|---|
-| 1 | **Austin** | Supervised | 17 | $40,000 | the tutorial, and Austin Energy's real five-hour evening peak |
-| 2 | **Dallas** | Unsupervised | 24 | $60,000, safety ≥ 70 | no monitor at all; S Riverfront is 34 stalls at 325 kW |
-| 3 | **Miami** | Unsupervised | 16 | $50,000, safety ≥ 75 | tiny box, no airport, FPL's peak runs nine straight hours |
-| 4 | **Tampa** | Unsupervised | 14 | $45,000 | Miami mirrored — evening rush, and 7.5c overnight power |
-| 5 | **Orlando** | Unsupervised | 14 | $42,000 | the thinnest demand, a corridor that runs past MCO without touching it |
-| 6 | **San Francisco** | Supervised | **1** | $38,000, safety ≥ 75 | see below |
+| 1 | **Austin** | Supervised | 17 | up to $40,000 | the tutorial, and Austin Energy's real five-hour evening peak |
+| 2 | **Dallas** | Unsupervised | 24 | up to $60,000, safety ≥ 70 | no monitor at all; S Riverfront is 34 stalls at 325 kW |
+| 3 | **Miami** | Unsupervised | 16 | up to $50,000, safety ≥ 75 | tiny box, no airport, FPL's peak runs nine straight hours |
+| 4 | **Tampa** | Unsupervised | 14 | up to $45,000 | Miami mirrored — evening rush, and 7.5c overnight power |
+| 5 | **Orlando** | Unsupervised | 14 | up to $42,000 | the thinnest demand, a corridor that runs past MCO without touching it |
+| 6 | **San Francisco** | Supervised | **1** | **$100,000**, safety ≥ 75 | see below |
+
+Cities 1-5's goals are optional ceilings, not requirements — the actual bar to move on is
+one clean shift. San Francisco's is the one goal that's machine-checked, gating the ending.
 
 **And it's one company, not six save files.** There is a single shared bank across every
 city — `companyCash`. The $800 is where the company starts, once, ever. What's *per-city*
@@ -144,7 +150,63 @@ The friction story is a feature, not a disclaimer.
 - Free forever, no ads, no paywall, no premium edition. Ko-fi tip jar, optional.
 - Light and dark, phone through ultrawide, the layout genuinely reworks itself
 
-**The proof line:** *The whole game is one 826 KB HTML file.*
+**The proof line:** *The whole game — six cities, a full story, an application system and
+an ending — is one 1.25 MB HTML file.* (Grown from 826 KB since v2 of this doc; worth
+saying so explicitly if anyone asks how a single-file game got a whole narrative layer.)
+
+---
+
+## 4b. The story — Paolo, the application, and the ending
+
+**This entire section is new as of this pass.** The game shipped a full narrative layer
+(prologue, a nine-requirement application/hiring loop, a finale) across dozens of releases
+since v2 of this doc, and none of it made it into positioning at all. It changes how the
+game should be pitched: this is not just a spreadsheet with flavor text, it's a spreadsheet
+with an actual character who has an opinion about the job and shows up at the end anyway.
+
+**The opening (the prologue, before you ever see the garage).** Paolo Cortez — a man who
+drove a cab for 41 years and "got out while getting out was still my idea" — texts you cold.
+Your father, Fox, gave him the number. He tells you about the layoff (an AI model, cheaper
+by the following Monday), sends a photo of a job poster stapled to a pole ("NOW HIRING —
+Supervising Driver, Robotaxi Operations Center, San Francisco"), then forwards a photo Fox
+sent HIM — your own car, the one already sitting in your garage, "barely driven since the
+layoff." The pitch lands because it's true on screen a few taps later: that exact car is
+the free $0 starter vehicle waiting in Austin. Paolo never says a made-up dollar figure —
+every number in his messages is read live off the save (starting cash, the daily floor),
+so the pitch can't drift out of sync with what the player is actually looking at.
+
+**The middle (Paolo teaches, then recedes).** Fifteen scripted lines carry you through day
+one — platforms, offers, deadhead miles, incidents, safety scores, the second-car thesis —
+then he goes quiet except when something changes (a new city, a low-charge car, an actual
+mistake). His one and only opinion about the job (the last of the fifteen): *"For what it's
+worth — I think that's a step down. Someone else's roster, someone else's ladder. I got
+clear of that once already. You'll probably decide I'm wrong. I usually am, about this
+one."* The game never resolves that disagreement in the player's favor or his — it's the
+one piece of editorializing the whole product allows itself, and it's said once.
+
+**The application.** A real nine-requirement job application sits underneath the whole
+six-city arc: one finished shift in each of the first five cities, plus four earned
+competency bars (85% ride-acceptance rate, safety sustained above 80, three consecutive
+profitable shifts, deadhead-mile discipline). Apply early and you get an automated
+rejection letter — "you meet N of 9" — that's honest about the gap and invites reapplying
+any time. Meet all nine and the same mailbox sends an interview letter instead. Accept the
+job and San Francisco — supervised, one car, the real six-figure ask — opens.
+
+**The ending.** Clearing San Francisco's own goal (see §5) doesn't end the game — the run
+keeps playing, SF stays open — but it does trigger the only genuine win state Deadhead has:
+a signed employment contract, live DOM over a real empty signature line, plus a full
+career readback (every city, every number the save already tracked). Paolo drives out to
+watch. His line, unchanged from his one dissent: *"I still think it's a step down. I'm not
+going to pretend otherwise today of all days. But I drove out here to watch you sign it,
+and I'd do it again."* He doesn't come around. He just shows up anyway.
+
+**Why this belongs in marketing, carefully:** the story is the thing that turns "a
+spreadsheet with real numbers" into something a player finishes and remembers a line from.
+It should never be the LEAD (see the hook ladder in §3, the audience table in §2) — it's
+what a sim player discovers after the numbers have already sold them. Use it in devlogs,
+in the closer of a launch thread, in press follow-ups. Don't put "you'll meet a character
+named Paolo" in a tagline; do put his last line in a screenshot caption once someone's
+already read the tariff pitch.
 
 ---
 
@@ -158,8 +220,6 @@ The move: after five cities of growing a fleet, city six takes the fleet away.
 
 - **`fleetCap: 1`.** Not "SF's fleet is small". SF has no fleet. It has one car, because
   it has one of you.
-- **The speed control locks at 1×.** Every other city lets you run at 4× or 20×. You
-  cannot fast-forward through a job you are physically sitting in.
 - **Axiom pays you $250 for every day you actually clock on** — a wage for the seat, not
   a subsidy for the car. Silent on a day you never worked.
 - **PG&E, and there is no cheap hour.** 62c/kWh at peak, 31c off-peak. SF's *off-peak*
@@ -180,9 +240,9 @@ safety driver aboard under a Transportation Charter Party permit — the same cl
 limousine company holds. The CPUC has said on the record that this is not an autonomous
 vehicle service. The game didn't invent a hostile regulator; it reported one.
 
-**Careful with:** don't frame the stipend as generous. $250 a day against a $38,000 goal,
-in the most expensive city in the game, with one car and no fast-forward, is an offset —
-not a way around anything. The joke lands because it's small.
+**Careful with:** don't frame the stipend as generous. $250 a day against a $100,000 goal,
+in the most expensive city in the game, with one car, is an offset — not a way around
+anything. The joke lands because it's small.
 
 ---
 
@@ -228,7 +288,8 @@ The labour angle is the best thing in the game and the worst thing to lead with.
 - **Never** in a headline, tagline, or OG card
 - **Never** as a political claim ("robotaxis are bad for workers")
 - **Always** as an observed consequence of the system ("cars only earn while you watch")
-- Paolo carries it inside the game, across his fourteen messages — that's where it lands hardest
+- Paolo carries it inside the game — across his fifteen scripted lines, the application
+  he sent you, and the one thing he says at the end (§4b) — that's where it lands hardest
 - If a comment thread goes there, engage honestly and specifically. Don't retreat to
   "it's just a game", and don't escalate.
 
@@ -273,60 +334,52 @@ Explicitly *not* goals: mailing list size, followers, press hits for their own s
 
 ## 11. Bugs and blockers, in priority order
 
-**0. BLOCKER — switching city hangs the renderer.** Reproducible on the live 0.39.5 build:
-with a fleet on the books and the company bank unable to cover it, clicking any other city
-tab freezes the tab completely — no render, no input, requires a reload. Hit it three times
-in a row, on Tampa as well as San Francisco, from a clean page load each time. The most
-likely culprit is `reconcileParkedBilling()`: it debits every parked car's
-`fixedPerCar()` per real calendar day, and a company balance that can never climb back
-above zero looks like it could spin the grace/repossession path. That is precisely the
-state a struggling player is in, and city-switching is the whole progression system. **Fix
-this before any marketing beat** — none of the six-city or San Francisco messaging survives
-a player who can't reach city two. It's also why there's no SF screenshot in this kit.
+**This whole section was rewritten 2026-08-01.** Every numbered item from v2 (city-switch
+hang, Paolo's stale $7,500 line, the "Ray" UI label, the stale README) turned out to be
+fixed in the current build, some of them a long time ago — v2 was never revisited to check.
+That is itself the lesson for next time: **re-verify this list against the live build
+before every marketing pass**, don't assume last time's blockers are still blockers.
 
-**0b. Paolo's first line still says $7,500.** Message 1 of 14, the first sentence a new
-player reads, is *"Seven and a half thousand dollars and no car."* Starting cash is $800.
-The tutorial contradicts the bank balance on screen, in the exact moment the game is trying
-to teach the player what the bank balance means.
+**0. RESOLVED — city-switch no longer hangs.** `switchCity()` now opens a confirm card
+(`rayConfirm()`) rather than the old synchronous flow the hang was traced to; stable
+across the current test suite. No longer a blocker for the six-city or SF messaging.
 
-**1. Layout overlap at ~1400–1550 px and on mobile.** The "Send to charge" button
-renders on top of the RANGE and POWER NOW cells. Visible in
-`marketing/screens/console-1499-day.jpg` and `console-mobile-night.jpg`; clean at 1920 px.
-Anyone who screenshots from a 1440p laptop will share that overlap.
+**0b. RESOLVED — Paolo's opening line.** No longer hardcodes a dollar figure at all; the
+prologue's send-off line (§4b) and every RAY beat that mentions cash reads it live off the
+save via `{CASH}`/`{FLOOR}` tokens, so it can't drift from the bank balance on screen again.
 
-**2. The advisor is labelled "Ray" in the UI.** The messages panel renders
-`Ray · 14 of 14`, but the character is Paolo Cortez and introduces himself as such. `RAY`
-is the internal name of the beats array leaking into the header. It reads as a bug to a
-player and it undercuts the one piece of characterisation in the game. Marketing assets
-here say Paolo.
+**1. RESOLVED — the "Ray" UI label.** The advisor renders as "Paolo" everywhere a player
+can see; the internal `RAY`/`rayCheck()` naming never leaks into the UI. (Confirmed by
+reading the current render code, not just re-testing the old repro.)
 
-**3. The six utilities are never named in-game.** Austin Energy, Oncor, FPL, TECO, OUC and
-PG&E appear only in source comments — a player sees "Rapid Network" and a price. The single
-best piece of proof you own is invisible to the person playing. Putting the utility name
-on the tariff panel would cost one line and would make the strongest marketing claim
-self-evidencing.
+**2. RESOLVED — `README.md` was two generations out of date.** Now matches the current
+build: $800 starting cash, SF's real fleetCap/soloStipend framing, the current six-city
+goal table (§4).
 
-**4. `README.md` describes a San Francisco that no longer exists.** It has the six cities
-and the chain right, but it still says **"You start with $7,500"** when the game starts
-you at $800, and — worse — it gives SF a **fleet cap of 12** with no mention of soloSeat,
-the 1× lock or the $250 stipend. The single best hook in the game is missing from the
-first thing anyone reads on GitHub. Two paragraphs of README work unlocks the whole
-closing beat in §5.
+**3. STILL OPEN — the six utilities are never named in-game.** Austin Energy, Oncor, FPL,
+TECO, OUC and PG&E still appear only in source comments — a player sees a price and a
+generic "Rapid Network" label, not the utility that set the price. This is still the
+single best piece of proof this game owns and it's still invisible to the person playing.
+Worth a small dev ask before leaning harder on Pillar 1 in press/HN copy.
 
-### Also worth knowing
+**4. STILL OPEN — most screenshots in this kit predate the current UI by ~80 versions.**
+Every screenshot under `marketing/screens/` was captured against v0.39.5-era console
+layout. Since then: the console panel, the city-arrival phone, the tablet sidebar, the
+prologue itself, and the account/profile-picker card have all been rebuilt. **Do not use
+any existing screenshot in a launch post without recapturing it first** — see ASSETS.md.
 
-**The live build is a version behind the tree.** `game.deadhead.workers.dev` serves
-0.39.5; `deadhead.html` and `deploy/public/index.html` are both 0.40.0 and byte-identical
-to each other, so the old source↔deploy fork is closed. Every number in this kit is true
-of both, but deploy before you launch.
+### What's new since v2 of this doc (2026-08-01 session)
 
-**Two bits of stale player-facing text**, both left over from the $7,500 economy: the
-Crossover Long catalogue note still reads *"$7,350 with the lender's reserve, and you
-have $7,500"*, and the Orlando charger comment says *"against a fleet cap of 18"* when it
-is 14.
-
-**`marketing/screens/garage-day-one.jpg` was two rebrands out of date until 2026-07-30.**
-It still showed real Tesla model names and photographs (Cybercab, Model 3, Model Y) from
-before the 0.42.0 rebrand, plus the old nine-trim, two-seat-Cab catalogue. Reshot against
-the current build: Axiom-badged, six trims, $800 starting cash, the corrected four-seat
-Cab.
+- **A device profile picker**: up to 4 circles above the account card, one per username
+  remembered on this browser (deterministic colour + initial), empty slots a glassy "+".
+  Not yet in any marketing asset — worth a "your saves, your way" beat once screenshotted.
+- **Per-city cash goals reframed.** Austin/Dallas/Miami/Tampa/Orlando's goals read as
+  optional ceilings ("a ceiling to chase, not the bar to move on") rather than
+  requirements — the real bar to advance is one finished shift. San Francisco's goal (the
+  one that's actually machine-checked, gating the finale) raised **$38,000 → $100,000**,
+  since the SF-arrival bank balance is the whole game's shared cash, not a fresh economy —
+  see §5's "careful with" line, already updated to the new number.
+- **The prologue's Accept/Decline buttons**, and Decline is a real choice now, not a
+  silent skip — see §4b.
+- **A new job-poster photograph** (northstar-ad-poster.jpg) with an updated requirements
+  count on the pole photo itself.

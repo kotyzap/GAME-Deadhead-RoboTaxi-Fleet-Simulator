@@ -1,0 +1,43 @@
+@startuml
+title Deadhead — what a car does on your shift
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 11
+skinparam StateBorderColor #555555
+skinparam StateBackgroundColor #FFFBEA
+skinparam NoteBackgroundColor #F6F8FA
+skinparam NoteBorderColor #BBBBBB
+
+state "Parked (clocked off)" as Park
+Park : earns nothing · still billed at midnight
+
+state "Clocked on — you are the remote operator" as On {
+  state "Idle" as Idle
+  state "Dispatched\n(deadhead: empty km to pickup)" as Disp
+  state "On trip" as Trip #D9F2E0
+  state "To charger / Charging" as Chg
+  state "Blocked (incident)" as Blk #FBE3E3
+  state "Stranded (0% battery)" as Str #F4B6B6
+  state "Flatbed recovery" as Rec
+
+  [*] --> Idle
+  Idle --> Disp : you accept an offer
+  Disp --> Trip : pickup
+  Trip --> Idle : drop-off · fare banked
+  Idle --> Chg : send to Supercharger\n(tariff: off-peak vs. peak)
+  Chg --> Idle : charged
+  Disp --> Blk : wedged
+  Trip --> Blk : wedged
+  Blk --> Idle : clears on its own,\nor you **Take control**
+  Trip --> Str : battery runs out\n(rider abandoned, safety hit)
+  Str --> Rec : pay recovery fee
+  Rec --> Chg : towed to nearest charger
+}
+
+[*] --> Park : car joins fleet
+Park --> On : clock on
+On --> Park : clock off
+@enduml

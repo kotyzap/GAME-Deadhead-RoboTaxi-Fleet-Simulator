@@ -176,7 +176,7 @@ CHAIN=[("AUSTIN","Austin Energy","Supervised","17","$40,000","the tutorial, and 
        ("MIAMI","FPL","Unsupervised","16","$50,000","tiny box, no airport, nine-hour peak","#C0398B"),
        ("TAMPA","TECO","Unsupervised","14","$45,000","Miami mirrored. 7.5c power, after dark","#1D8E9E"),
        ("ORLANDO","OUC","Unsupervised","14","$42,000","the thinnest town, beside an airport it can't serve","#7A5AC4"),
-       ("SAN FRANCISCO","PG&E","Supervised","1","$38,000","one car, because there is one of you","#187A4A")]
+       ("SAN FRANCISCO","PG&E","Supervised","1","$100,000","one car, because there is one of you","#187A4A")]
 
 def ex_chain(W=1600,H=900):
     p=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">']
@@ -240,8 +240,8 @@ def ex_sf(W=1600,H=900):
     p.append(txt(64, 148, "The sixth city takes the fleet away.", size=44, weight=800, fill=T1, ls=-0.9))
     p.append(txt(64, 190, "The real Bay Area service runs with a safety driver in the seat. The driver is you — not an employee, not a line on a payroll.", size=19, weight=500, fill=T3))
     cards=[("FLEET CAP","1","You cannot be in two seats at once. SF has no\nfleet. It has one car, because it has one of you."),
-           ("SIM SPEED","1×  LOCKED","Every other city runs at 4× or 20×. You cannot\nfast-forward through a job you are sitting in."),
-           ("THE STIPEND","$250 / day","Axiom pays for the seat — but only on a day you\nactually clocked on. Against $38,000, an offset.")]
+           ("CHARGING","NO FAST PAIR","The only 250 kW site is out in the Richmond.\nThe close one, Van Ness, is 12 stalls at 72 kW."),
+           ("THE STIPEND","$250 / day","Axiom pays for the seat — but only on a day you\nactually clocked on. Against $100,000, an offset.")]
     y=246; ch=118
     for i,(lab,big,body) in enumerate(cards):
         yy=y+i*(ch+16)

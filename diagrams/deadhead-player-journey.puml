@@ -1,0 +1,96 @@
+@startuml
+title Deadhead — the game from the player's point of view
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 12
+skinparam ActivityBorderColor #555555
+skinparam ActivityDiamondBackgroundColor #FFF4D6
+skinparam PartitionBorderColor #888888
+skinparam NoteBackgroundColor #F6F8FA
+skinparam NoteBorderColor #BBBBBB
+skinparam maxMessageSize 220
+
+start
+:Open game (browser, no install)\nIntro video · pick profile slot;
+
+partition "Austin — Day 1 (guided by Paolo)" #EAF2FF {
+  :Start with **$800**, no car;
+  :Garage: register **your own Saloon** (free)\nand/or rent from the catalogue;
+  note right
+    Up to 2 cars before the first shift.
+    Buy / Finance are out of reach on $800 —
+    they become later moves.
+  end note
+  :Connect to ride platforms\n(Hitchr, Zipp);
+}
+
+repeat :**Clock on** — start shift;
+  partition "The shift (you are the remote operator)" #EAF7EE {
+    repeat
+      :Offer card arrives\n(fare · you keep · empty km to pickup);
+      if (Worth it?) then (accept)
+        #D9F2E0:Car deadheads to pickup,\ncarries rider, fare banked;
+      else (decline)
+        #FBE3E3:Acceptance rate drops\n(risk: platform deactivation);
+      endif
+      if (Battery low?) then (yes)
+        :Send to a real Supercharger site\n(time-of-use tariff: cheap night vs. peak);
+      endif
+      if (Car wedged / incident?) then (yes)
+        :Optional **Take control** —\ndrive it out via camera feed;
+      endif
+    repeat while (Still on shift?) is (yes)
+    -> clock off;
+  }
+
+  partition "Between shifts" #F3EEFA {
+    :Fast-forward to next 06:00;
+    #FBE3E3:Midnight: every car pays fixed cost\n(rent / loan / insurance) — parked or not;
+    :Shift report = application form\n("filed to your application · N of 9");
+note right
+  **The 9 requirements**
+  5 × city experience (one per city)
+  4 × competency: reliability ≥ 85%,
+  safety ≥ 80, 3 profitable shifts in a row,
+  low deadhead mileage
+end note
+  }
+
+  if (Cash < $0 (checked live, every tick)?) then (yes)
+    #F4B6B6:**Out of cash** —\nrun over;
+    stop
+  endif
+
+  partition "Grow" #FFF7E6 {
+    :Optional: rent / finance / buy cars (up to city cap),\nsell or return cars, switch more zones on,\nset fare multiplier, $99 car transfer from last city;
+note right
+  Cities you left keep billing at real midnight.
+  3 unpaid days → rented/financed cars repossessed.
+end note
+  }
+
+  if (First clean shift in this city?) then (yes)
+    :Next city unlocks\nAustin → Dallas → Miami → Tampa → Orlando;
+    note right
+      After Austin, Paolo brings the
+      **Supervising Driver** job ad (Axiom).
+      City goals ($40k–$60k) are optional ceilings.
+    end note
+  endif
+repeat while (Application: 9 of 9 met?) is (not yet)
+-> all requirements met;
+
+partition "Endgame — San Francisco" #EAF2FF {
+  :Interview letter → **Accept the job**\nSan Francisco unlocks;
+  :Run SF: **one car** — you are the safety driver\n(+$250 Axiom stipend per day worked)\nuntil cash ≥ **$100,000**, safety > 75;
+  #D9F2E0:Finale: Paolo + Axiom contract,\nyou sign · career record shown;
+  note right
+    Game does not end —
+    SF stays playable afterwards.
+  end note
+}
+stop
+@enduml

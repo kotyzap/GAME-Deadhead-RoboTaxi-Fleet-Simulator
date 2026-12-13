@@ -4,9 +4,10 @@ Everything in `marketing/img/` exists as both `.svg` (source, editable) and `.pn
 (export). All of it uses the game's own palette and Inter, so assets sit next to
 screenshots without looking bolted on.
 
-*v3 · regenerated 2026-07-27 against live build 0.39.5 (tree 0.40.0). Every figure was
-read out of `deadhead.html`, not off a screenshot and not off the README. Screenshots are
-fresh captures from the live 0.39.5 build.*
+*v5 · 2026-08-01, against live build 0.120.0. The explainer-graphic figures (`explain.py`)
+were re-read from the current `CITIES`/`CFG` and regenerated. The screenshots — previously
+~80 versions stale — were recaptured this same day from the live site; see the Screenshots
+section below.*
 
 **The set is light-theme by default.** Every card, explainer and mockup uses the day
 palette; the only dark surfaces left are the logo tile, the phone inset on the main OG card
@@ -104,17 +105,43 @@ hiding the exact figure their own caption quoted.
 
 ## Screenshots — `marketing/screens/`
 
-Recaptured from the live **v0.39.5** build. The tab strip now shows all eight tabs — six
-playable cities plus the locked Phoenix and Las Vegas — and every shot has cars on the map
-and live offers on the board.
+**Recaptured 2026-08-01 against the live v0.120.0 build** (`https://game.deadhead.cc/`,
+verified against `deadhead.html`'s own `VERSION` before shooting). Every file below is
+current — no more console-panel/tablet-sidebar/prologue mismatch. Shot live in-browser (not
+headless — the sandbox can't reach any tile server, so Esri satellite tiles only render via
+a real connected browser), with a genuine two-car fleet earning real fares so the numbers
+on screen (`$28.13` gross, `15–25%` deadhead, a live blocked-car incident) are honest, not
+placeholders.
 
 | file | note |
 |---|---|
-| `console-wide-day.jpg` | 1568×755, three-column ultrawide. **The best single shot you have.** |
-| `console-wide-night.jpg` | 1568×688, same layout, night theme |
-| `console-mobile-night.jpg` | 528×819, phone layout |
-| `console-1499-day.jpg` | 1499×819 — captured the pre-2026-07-30 layout overlap bug (Send-to-charge button over Charge/Range). **Fixed since** — the tablet sidebar was rebuilt into a collapsible right column and the narrow-console `.t-chg` grid track was bounded (see `deadhead_iphone14pro_chargerow_2026_07`); this shot is now stale and should be recaptured before publishing anything at this width. |
-| `garage-day-one.jpg` | garage catalogue, day one. **Reshot 2026-07-30** — the previous capture predated the 0.42.0 rebrand and still showed real Tesla model names/photos (Cybercab, Model 3, Model Y) and the old nine-trim, two-seat-Cab catalogue. Now shows the Axiom-badged, six-trim catalogue with the corrected four-seat Cab. (`garage-catalogue.png`, referenced in older notes, no longer exists — this file is its replacement.) |
+| `console-wide-day.jpg` | 1560×627, ultrawide, day theme, two cars running, one on-trip with a live route drawn, real zone circles on Esri satellite tiles. **The best single shot you have.** |
+| `console-wide-night.jpg` | same layout, night theme, mid-incident (SL-01 blocked) — good for showing both the theme switcher and the incident system in one frame. |
+| `console-mobile-night.jpg` | 584×769 phone width, night theme, same live save. |
+| `garage-day-one.jpg` | the full six-trim Add-a-vehicle catalogue (Cab/Saloon/Crossover/Saloon Long/Crossover Six/Truck), two already "in your fleet," real photos and pricing. |
+| `console-1499-day.jpg` | **still the pre-2026-07-30 build** — nobody has re-shot the ~1499px tablet width since the sidebar rebuild. Lowest priority: the ultrawide and mobile shots above cover the two widths that matter most for launch posts. |
+
+### The story — new for this session, never screenshotted before
+
+Captured from the same live save via the exposed `window.DH_ACT1` test hooks (`rayShowRejection()`,
+`rayShowInterview()`, `rayFinale()`) rather than grinding a full 9-requirement run — legitimate
+game states, just fast-forwarded to reach them. All four live in `docs/img/`:
+
+| file | note |
+|---|---|
+| `docs/img/paolo-messages-2026-08-01.jpg` | the COMMS/Messages thread mid-conversation — several of Paolo's real coaching beats stacked as phone-style bubbles. Use this instead of a single RAY card when you want to show the *relationship*, not just one line. |
+| `docs/img/application-rejection-2026-08-01.jpg` | the "you meet 0 of 9" rejection letter, full card. |
+| `docs/img/application-interview-2026-08-01.jpg` | the "you meet 9 of 9 — San Francisco is open" interview letter, with the Accept/Not yet buttons visible. |
+| `docs/img/finale-contract-2026-08-01.jpg` | the signed contract photo plus Paolo's closing message, side by side with the career "record" card. This is the single best proof that the game has a real ending — nothing else in the kit shows it. |
+
+**One real bug found while shooting, not yet fixed:** toggling Theme → Night in Settings
+updates the label immediately but the console can silently stay rendered in day colours at
+wide viewports (≥~1560px) until the page is fully reloaded — confirmed via
+`getComputedStyle(document.body).backgroundColor` staying light gray after the toggle.
+Toggling at a narrow (mobile) width worked fine; a full navigate/reload also fixed it at
+ultrawide. Didn't chase the root cause further since it wasn't blocking the screenshot
+task, but worth a look — a player who taps Night and sees nothing happen may assume the
+setting is broken.
 
 ---
 
@@ -150,14 +177,31 @@ need updating to $800/$703/$1,017 before the next asset regeneration run:**
 | six cities' tariffs, caps, goals | `explain.py` (`CITIES`, `CHAIN`) | `CITIES` |
 | `$250` SF stipend, `1×`, cap 1 | `og.py` (sf), `explain.py` (sf) | `CFG.soloStipend`, `CITIES.sf` |
 
+## New assets, 2026-08-01 session
+
+- **`docs/img/prologue-accept-decline-2026-08-01.png`** — a real screenshot of the
+  prologue's Accept/Decline card, saved for the website refresh (Beat 0). Not yet used
+  anywhere.
+- **`docs/img/Deadhead Robotaxi Fleet Simulator.mp4`** — an 8-second AI-generated cinematic
+  reveal (generic robotaxis on a futuristic elevated highway, ending on the DEADHEAD
+  wordmark). **Flagged, not yet approved for use**: the vehicle designs and skyline don't
+  match the game's actual six-trim catalogue or any of its real cities, so it reads as
+  mood/teaser art rather than a screenshot-accurate trailer. Fine as a stinger or intro
+  bumper if labelled as such; wrong choice for anything implying "this is what the game
+  looks like."
+- **`northstar-ad-poster.jpg`** replaced (Pavel-supplied) — same dimensions, the
+  in-fiction requirements count on the poster now matches the prologue's own dialogue
+  ("meet 1" of the flavour "10 requirements" line, not the real 9-item REQS count — see
+  `POSITIONING.md` §4b for why those two numbers are deliberately different).
+
 ## Still to make, if you want them
 
+- **The tablet-width shot (`console-1499-day.jpg`).** Only remaining stale screenshot —
+  everything else was recaptured 2026-08-01 (see above).
 - **A short clip.** The dodge minigame, 6–8 seconds, silent, looping. It's the only
   moving thing in the product and none of these assets convey it.
 - **Per-city cards.** One 1200×630 for each of the six, using each city's tone colour
   (they're in `CITIES[x].tone`). Good for spacing out posts after launch.
-- **An "$800 to $38,000" progression graphic.** Now that the bank is shared across all six
-  cities, the arc is one continuous number for the first time. That's a chart.
 - **The break-even chart.** Rent vs finance, cumulative cost over days, with the crossover
   marked. It would be the sharpest graphic in the set, but the rent-at-signing change
   means the model needs checking before it can be drawn honestly.

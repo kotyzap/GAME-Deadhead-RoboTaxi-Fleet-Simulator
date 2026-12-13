@@ -21,14 +21,18 @@ Reddit thread gives you screenshots and quotes for the landing page.
 | 5 | Day 14 | **r/BaseBuildingGames**, **r/SimGames**, **r/tycoon** | the systems pitch, city by city | Dallas/Miami/Tampa screens |
 | 6 | Day 21 | **EV / robotaxi subreddits** | "real service areas" — only if beats 1–5 went well | `garage-day-one.jpg` |
 | 7 | Day 28+ | wherever beat 1 landed best, as a follow-up | **the San Francisco reveal** — "the sixth city takes the fleet away" | `og-card-sf.png`, `explainer-sf-soloseat.png` |
+| 8 | Day 35+ | wherever the SF reveal (beat 7) landed best | **the story** — Paolo, the application, the ending (new, added 2026-08-01 — see below) | `docs/img/finale-contract-2026-08-01.jpg`, `docs/img/application-interview-2026-08-01.jpg` (both captured 2026-08-01, see ASSETS.md) |
 
 **Beat 7 is the one to hold back.** SF is the strongest single hook the game owns, and
 it's worth more as a "you got to city six?" follow-up than as part of the launch noise.
 Post it to whichever room engaged most in week one, as a devlog rather than a pitch.
 
-**Do not run any of this yet.** The live build hangs when you switch city (see
-`POSITIONING.md` §11 item 0), and city-switching is the entire progression system. Every
-post below promises six cities. Fix that first.
+**The city-switch hang that used to block this whole plan is fixed** (`POSITIONING.md` §11,
+item 0 — resolved, re-verified 2026-08-01). Everything below is runnable, and the
+screenshot gap is closed as of 2026-08-01 — every shot in `marketing/screens/` and the
+four new story captures in `docs/img/` were recaptured against the live v0.120.0 build
+(see `ASSETS.md` for the full list). Only `console-1499-day.jpg` (tablet width) is still
+the old pre-rebuild shot; nothing else in the kit is stale.
 
 Rule for all of it: **check each subreddit's current self-promotion rules the day you
 post.** They change, and one removed post costs you the sub for months. Where a sub has
@@ -148,7 +152,7 @@ patched" reply is worth more than winning.
 ## Beat 3 — Show HN
 
 **Title (HN titles must be plain — no hype, no emoji, under 80 chars):**
-> Show HN: Deadhead – a robotaxi fleet sim in one 826 KB HTML file
+> Show HN: Deadhead – a robotaxi fleet sim (with an actual ending) in one 1.25 MB HTML file
 
 **First comment (post this immediately after submitting):**
 
@@ -278,7 +282,7 @@ to `#gamedev #indiegame`. On Bluesky it'll do better than X.
 **8/**
 > No install. No account. No download. No ads. No paywall, now or later.
 >
-> One HTML file, 826 KB. Save it and it runs offline.
+> One HTML file, 1.25 MB. Save it and it runs offline.
 >
 > ▶ game.deadhead.workers.dev
 >
@@ -298,12 +302,11 @@ to `#gamedev #indiegame`. On Bluesky it'll do better than X.
 
 **10/**
 > San Francisco's real service runs with a safety driver in the seat. So the fleet cap is
-> 1 — you can't be in two seats at once — and the speed control locks at 1×, because you
-> can't fast-forward through a job you're physically sitting in.
+> 1 — you can't be in two seats at once.
 >
 > Axiom pays $250 for every day you actually clock on.
 >
-> Against a $38,000 goal, in PG&E territory, that is not generous.
+> Against a $100,000 goal, in PG&E territory, that is not generous.
 >
 > [explainer-sf-soloseat.png]
 
@@ -314,8 +317,6 @@ to `#gamedev #indiegame`. On Bluesky it'll do better than X.
 - A short clip of the take-control dodge minigame
 - One line from Paolo, no context, no link
 - "Someone finished Orlando" — screenshot of a leaderboard entry that isn't yours
-- The SF speed control, greyed out, with the tooltip visible. One line: *you cannot
-  fast-forward through a job you are physically sitting in.*
 - The day-one garage at $800, with $30,000 and $4,500 both greyed out
 
 ---
@@ -339,11 +340,9 @@ and lead with the constraint rather than the city.
 > be in two seats at once.
 >
 > So `fleetCap` is 1. Not "SF's fleet is small" — SF has no fleet, it has one car, because
-> it has one of you. The speed control locks at 1× for the same reason: you can't
-> fast-forward through a job you're physically sitting in, and that's the one thing that
-> changes about how every *other* city plays, in hindsight.
+> it has one of you.
 >
-> Axiom pays $250 for each day you actually clock on. Against a $38,000 goal it's an
+> Axiom pays $250 for each day you actually clock on. Against a $100,000 goal it's an
 > offset, not a way out — especially on PG&E, where peak is 62c/kWh and *off-peak* is 31c.
 > SF's off-peak price ties Dallas's peak and beats every other city's. "Charge at 4am", the
 > answer that worked in five straight cities, stops being an answer.
@@ -364,6 +363,54 @@ and lead with the constraint rather than the city.
 
 ---
 
+## Beat 8 — the story (new — Paolo, the application, the ending)
+
+**Written 2026-08-01; screenshots captured the same day — see ASSETS.md.** This is
+the beat that didn't exist when this playbook was written: a full prologue, a nine-
+requirement job application with a rejection letter, and a genuine ending. See
+`POSITIONING.md` §4b for the full shape before writing the actual post from this outline.
+
+**Angle:** not "there's a story" (undersells it) and not "meet Paolo" (oversells a
+character system this isn't) — the angle is that the spreadsheet has a person in it who
+disagrees with the premise and shows up anyway.
+
+**Reddit title (r/gamedev or wherever beat 7 landed):**
+> The only character in my fleet-management sim thinks the job is a step down — and says so, once, then drives out to watch you take it anyway
+
+**Body:**
+
+> Paolo Cortez sells you your first car. He's the one who introduces you to the job — your
+> father gave him your number, he was laid off from the same industry once, forty-one years
+> in a cab, and he got out while getting out was still his idea.
+>
+> For most of the game he's a teacher: fifteen scripted lines that carry you through day
+> one, then he goes quiet except when something changes. He also sent you here — there's a
+> real nine-requirement job application underneath the six-city arc, and if you apply before
+> you're ready you get an honest rejection letter ("you meet 3 of 9") rather than a locked
+> door with no explanation.
+>
+> He gets exactly one opinion, and the game never resolves it either way: *"For what it's
+> worth — I think that's a step down. Someone else's roster, someone else's ladder. I got
+> clear of that once already. You'll probably decide I'm wrong. I usually am, about this
+> one."*
+>
+> Clear San Francisco — the game's real ending, a signed contract, not a "you win" screen —
+> and he says the same thing again, unchanged, then adds: *"But I drove out here to watch
+> you sign it, and I'd do it again."*
+>
+> He doesn't come around. He just shows up.
+>
+> ▶ https://game.deadhead.workers.dev/
+
+**The single-image version, for X/Bluesky:**
+> The only character in this game disagrees with the job the whole way through.
+>
+> He shows up for the ending anyway.
+>
+> [docs/img/finale-contract-2026-08-01.jpg]
+
+---
+
 ## Beat 2 — itch.io page
 
 **Title:** Deadhead
@@ -377,9 +424,8 @@ and lead with the constraint rather than the city.
 > Start with $800 — enough to rent two cars, back to back. Six real robotaxi cities, real
 > electricity tariffs. Your cars bill you at midnight whether they moved or not.
 
-**Long description:** reuse the README top-to-"Real data" section verbatim — **after you
-update it.** The README still says $7,500, and it gives San Francisco a fleet cap of 12
-with no mention of soloSeat.
+**Long description:** reuse the README top-to-"Real data" section verbatim — it's current
+as of 2026-08-01 ($800 start, SF's real fleetCap/soloStipend framing, no stale figures).
 
 **Assets needed:** cover 630×500, banner 1920×620, six screenshots (the four console
 shots, the reshot day-one garage, and one from San Francisco).
@@ -392,7 +438,11 @@ single origin. Note this on the page in one line so it doesn't read as broken.
 
 ## Beat 0 — Landing page
 
-`docs/index.html` already exists. Before the launch beats it needs:
+`docs/index.html` already exists, but it's a separate refresh job from this playbook —
+it was last touched against the v0.39.5-era UI and predates the entire story layer in §4b.
+Treat it as its own pass: new hero art (or the new intro video, once it's judged fit —
+see ASSETS.md's note on it), the current city-goal table, and at least a mention that
+there's an ending, not just six cities. Before the launch beats it needs:
 
 ```html
 <meta property="og:title" content="Deadhead — a robotaxi fleet simulator">

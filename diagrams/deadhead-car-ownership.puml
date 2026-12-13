@@ -1,0 +1,51 @@
+@startuml
+title Deadhead — getting, holding and losing a car
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 11
+skinparam StateBorderColor #555555
+skinparam StateBackgroundColor #FFFBEA
+skinparam NoteBackgroundColor #F6F8FA
+skinparam NoteBorderColor #BBBBBB
+
+state "Garage\n(6 trims · city fleet cap)" as Garage #EAF2FF
+state "Rented" as Rent #FBE3E3
+Rent : most per day · no equity
+Rent : 1st day's rent at signing
+state "Financed" as Fin #FFF4D6
+Fin : down payment + $500 reserve
+Fin : daily loan slice · balance owed
+state "Owned" as Own #D9F2E0
+Own : base fixed cost only
+
+state "Returned" as Returned #EEEEEE
+state "Sold" as Sold #EEEEEE
+state "Repossessed" as Repo #F4B6B6
+
+[*] --> Garage : enter a city\n(or bring a car from the previous\ncity: $99 promo, once per city)
+Garage --> Rent : rent
+Garage --> Fin : finance
+Garage --> Own : **your own Saloon** (Austin, free)\nbuy outright · competency deal
+Fin --> Own : loan paid off\n(1,460 days)
+
+Rent --> Returned : hand back\n(idle or charging)
+Fin --> Sold : sell = resale − loan owed\n(may cost you cash)
+Own --> Sold : sell = resale − wear
+Rent --> Repo : city left parked,\n3 real days unpaid
+Fin --> Repo : city left parked,\n3 real days unpaid
+
+note bottom of Repo
+  Owned cars are never repossessed —
+  they just add to the debt.
+  In live play there is no grace:
+  company cash < $0 ends the run.
+end note
+note right of Own
+  Every car, any hold, pays its
+  fixed cost at midnight —
+  earning or parked.
+end note
+@enduml
