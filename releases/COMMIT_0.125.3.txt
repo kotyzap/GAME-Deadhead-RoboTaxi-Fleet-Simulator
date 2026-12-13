@@ -1,0 +1,10 @@
+v0.125.3 — The phone splash looks at the desk
+
+On an upright screen the splash showed the middle of the office: bare floor
+and glass behind the Loading pill. It now shows the left side of the same
+photo and clip - the chair and the wall of monitors - for both dusk and day.
+
+- .splash-bg / .splash-vid in portrait: position 12% 50% (was 56%, 70% by day).
+- Landscape is unchanged.
+
+Tests: deploy/test/splash-screen.test.js.

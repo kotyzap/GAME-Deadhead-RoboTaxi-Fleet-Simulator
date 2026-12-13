@@ -1,6 +1,9 @@
 <div align="center">
 
-<img width="2752" height="1536" alt="Deadhead — a robotaxi fleet simulator" src="https://github.com/user-attachments/assets/d26dc3ce-3da6-4391-bb7f-4b20c49e5fb8" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-hero-dusk.jpg">
+  <img width="1600" height="900" alt="Deadhead — a robotaxi fleet simulator. The empty fleet office above San Francisco." src="docs/img/readme-hero-day.jpg" />
+</picture>
 
 # DEADHEAD
 

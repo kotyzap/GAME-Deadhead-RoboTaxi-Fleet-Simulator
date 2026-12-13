@@ -105,6 +105,8 @@ async function run(file) {
     () => /#splash\.splash-day \.splash-bg\{[^}]*northstar-hired-wide\.jpg/.test(src));
   check('the old baked title-card images are no longer referenced by the splash',
     () => !/deadhead-splash-(wide|portrait)\.jpg'\)/.test(src));
+  check('portrait aims the photo and the clip at the desk on the left (v0.125.3)',
+    () => /@media \(orientation:portrait\)\{\s*\.splash-bg\{background-position:12% 50%\}\s*\.splash-vid\{object-position:12% 50%\}\s*\}/.test(src));
   check('the blurred letterbox layer is gone',
     () => !el.querySelector('.splash-fill'));
   check('DEADHEAD is live text on the splash',

@@ -2789,12 +2789,13 @@ html[data-theme="night"] .nav-highlight{animation-name:nav-flash-night}
 .splash-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
   object-position:50% 50%;opacity:0;transition:opacity .6s ease}
 .splash-vid.on{opacity:1}
-/* Upright screens see a tall slice of a wide photo: aim it at the skyline. */
+/* Upright screens see a tall slice of a wide photo. v0.125.3 (Pavel: "mobile
+   version of the loader is empty in the center... show left side"): aim it
+   at the desk - chair and monitor wall - not the skyline, whose middle is
+   bare floor and glass behind the Loading pill. */
 @media (orientation:portrait){
-  .splash-bg{background-position:56% 50%}
-  .splash-vid{object-position:56% 50%}
-  #splash.splash-day .splash-bg{background-position:70% 50%}
-  #splash.splash-day .splash-vid{object-position:70% 50%}
+  .splash-bg{background-position:12% 50%}
+  .splash-vid{object-position:12% 50%}
 }
 .splash-title{position:absolute;z-index:1;left:clamp(20px,5vw,72px);top:clamp(24px,6vh,64px);
   color:#fff;font-family:Inter,sans-serif;text-shadow:0 2px 18px rgba(0,0,0,.55)}
@@ -14912,7 +14913,7 @@ const SLOTS=['slot1','slot2','slot3'];
    SAVE_V above is the STATE SHAPE version and moves only when the
    snapshot format changes — the two are deliberately independent, so
    shipping 0.9.0 does not invalidate 0.8.0 saves. */
-const VERSION='0.125.2';
+const VERSION='0.125.3';
 
 function snapshot(){
   return {
