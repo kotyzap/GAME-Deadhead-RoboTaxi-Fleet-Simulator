@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadhead — robotaxi fleet game</title>
+<meta name="description" content="They automated the driving. Somebody still has to make it pay. You lost your job to an AI. Your car drives itself. Put it to work in Austin. Free, in your browser.">
+<meta name="author" content="Pavel Kotyza">
+<meta property="og:title" content="Deadhead — robotaxi fleet game">
+<meta property="og:description" content="They automated the driving. Somebody still has to make it pay. Free, in your browser.">
+<meta property="og:image" content="https://www.deadhead.cc/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://www.deadhead.cc/">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script>
+/* Theme: light by default; a saved choice wins. */
+try{var t=localStorage.getItem('dh-site-theme');if(t==='night'||t==='day')document.documentElement.dataset.theme=t}catch(e){}
+</script>
+<style>
+:root{--bg:#F1F2F5;--card:#FFFFFF;--ink:#171A20;--mut:#5C5E62;--line:rgba(23,26,32,.09);--acc:#3E6AE1;--acct:#2F55C4;--sh:0 2px 10px rgba(20,24,31,.10)}
+[data-theme=night]{--bg:#0B0D10;--card:#171A20;--ink:#F2F4F7;--mut:#A7B0BD;--line:rgba(255,255,255,.1);--acct:#8FB0FF;--sh:none}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Inter,system-ui,sans-serif}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p,figure{margin:0}
+h2{font-size:clamp(30px,4vw,52px);line-height:1.06;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;font-weight:700}
+.lead{color:var(--mut);font-size:clamp(17px,1.6vw,21px);line-height:1.45;max-width:36em}
+:focus-visible{outline:3px solid var(--acct);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 34px;border-radius:12px;background:var(--acc);color:#fff;font-size:18px;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+
+/* The trailer is the hero. It carries its own titles, so nothing but controls sits on it. */
+.hero{position:relative;height:min(100svh,56.25vw);color:#fff;overflow:hidden;background:#10141a}
+.hero picture img,.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero header,.ctl{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(14px,3vw,36px)}
+.hero header{top:0}
+.ctl{bottom:0;padding-bottom:16px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;min-width:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(9,15,25,.72);color:#fff;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.pill.sq{padding:0}
+.pill:hover{background:rgba(9,15,25,.9)}
+.pill.go{background:var(--acc)}
+.pill.go:hover{background:var(--acc);filter:brightness(1.1)}
+.pill svg{flex:none}
+.pill[hidden]{display:none}
+.hero :focus-visible{outline-color:#fff}
+.hero .down:focus-visible{outline-color:var(--acc)}
+.brand{font-size:19px;font-weight:700;letter-spacing:.2em;cursor:default}
+.brand:hover{background:rgba(9,15,25,.72)}
+.tools{display:flex;align-items:center;gap:8px}
+.down{position:absolute;left:50%;bottom:14px;width:48px;height:48px;margin-left:-24px;z-index:2;border-radius:50%;background:#fff;color:#171A20;box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.down:hover{background:#fff}
+.down svg{animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+/* Wider than the film: show all of it, on the title picture, rather than cut its titles. */
+/* A small film has captions where the arrow would be: it moves beside the play button. */
+@media (max-height:560px) and (orientation:landscape),(min-width:601px) and (max-width:1000px){.down{left:calc(clamp(14px,3vw,36px) + 56px);bottom:16px;width:44px;height:44px;margin:0}}
+@media (min-aspect-ratio:19/10){.hero video{object-fit:contain}.hero picture img{filter:brightness(.35)}}
+@media (max-width:600px) and (orientation:portrait){.hero{height:min(177.78vw,max(100svh,160vw))}.hero picture img,.hero video{object-position:50% 0}}
+.pitch{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;scroll-margin-top:clamp(40px,7vw,88px)}
+h1{font-size:clamp(42px,6.6vw,96px);line-height:.98;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
+.pitch p{font-size:clamp(18px,1.9vw,25px);line-height:1.4;max-width:32em;text-wrap:balance;color:var(--mut)}
+.pitch small{font-size:15px;color:var(--mut)}
+
+main{max-width:1240px;margin:0 auto;padding:clamp(56px,8vw,112px) clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:clamp(80px,11vw,152px)}
+section{display:flex;flex-direction:column;gap:clamp(24px,3vw,40px)}
+.intro{display:flex;flex-direction:column;gap:14px}
+.wide{width:100%;border-radius:18px;box-shadow:0 10px 40px rgba(20,24,31,.22)}
+.phones{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.4vw,32px)}
+.phones figure{display:flex;flex-direction:column;gap:16px}
+.phones img{width:100%;border-radius:clamp(20px,2.4vw,30px);box-shadow:0 10px 30px rgba(20,24,31,.22)}
+figcaption{display:flex;flex-direction:column;gap:4px}
+figcaption span{color:var(--mut);font-size:16px;line-height:1.4}
+.cars{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.6vw,20px)}
+.cars figure{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.cars img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.cars figcaption{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 18px 16px}
+.cars b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cars b small{font-size:14px;font-weight:500;color:var(--mut)}
+.cities{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(12px,1.4vw,18px)}
+.cities figure{display:flex;flex-direction:column;gap:12px}
+.cities img{width:100%;border-radius:14px}
+.job{position:relative;border-radius:20px;overflow:hidden;min-height:clamp(440px,48vw,620px);justify-content:flex-end;color:#fff;background:#10141a}
+.job>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.job>div{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:clamp(90px,14vw,180px) clamp(22px,4vw,56px) clamp(26px,4vw,52px);background:linear-gradient(180deg,rgba(6,9,14,0),rgba(6,9,14,.86) 62%)}
+.job .lead{color:#E3E7ED}
+footer{max-width:1240px;margin:0 auto;padding:0 clamp(20px,3vw,32px) 28px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 28px;font-size:15px;color:var(--mut)}
+footer span{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;min-height:44px}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+footer a:hover{color:var(--ink)}
+@media (max-width:900px){.cities{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:760px){
+ .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(clamp(20px,3vw,32px)*-1);padding:0 clamp(20px,3vw,32px) 28px;scrollbar-width:none}
+ .phones figure{flex:0 0 70%;scroll-snap-align:center}
+ .cars{grid-template-columns:repeat(2,1fr)}
+ .cars figcaption{flex-direction:column;gap:2px;padding:10px 14px 12px}
+ .crop{width:100%;aspect-ratio:4/5;object-fit:cover}
+ .crop.map{object-position:61% 100%}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.down svg{animation:none}}
+</style>
+</head>
+<body>
+<div class="hero" id="hero">
+<picture>
+<source media="(max-width:600px) and (orientation:portrait)" srcset="img/site/trailer-tall.webp">
+<img src="img/site/trailer-wide.webp" width="1920" height="1080" fetchpriority="high" alt="Welcome to Deadhead, the ultimate robotaxi fleet simulator: five dark self-driving Axioms in front of the Texas Capitol">
+</picture>
+<video id="film" muted loop playsinline preload="metadata" aria-label="Deadhead trailer, 56 seconds. An AI took your job, you still have a car to pay off, and it drives itself. Paolo shows you how to put it to work, from Austin to San Francisco.">
+<source media="(max-width:600px) and (orientation:portrait)" src="video/deadhead-trailer-tall.mp4" type="video/mp4">
+<source src="video/deadhead-trailer-wide.mp4" type="video/mp4">
+</video>
+<header>
+<div class="brand pill">DEADHEAD</div>
+<div class="tools">
+<button class="pill sq" id="theme" aria-label="Switch day and night theme">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+</button>
+<a class="pill go" href="https://game.deadhead.cc/">Play free</a>
+</div>
+</header>
+<div class="ctl">
+<button class="pill sq" id="pp" aria-label="Play the trailer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="pp-i" d="M8 5l11 7-11 7z"/></svg></button>
+<button class="pill" id="snd"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="snd-i" d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span id="snd-t">With sound</span></button>
+</div>
+<a class="pill sq down" href="#start" aria-label="Scroll down"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+</div>
+
+<main>
+<div class="pitch" id="start">
+<h1>They automated the driving.</h1>
+<p>An AI has your job now. Your car drives itself. Somebody still has to make it pay.</p>
+<a class="btn" href="https://game.deadhead.cc/">Play free</a>
+<small>In your browser, on a phone or a computer. No install, no ads.</small>
+</div>
+<section>
+<div class="intro">
+<h2>Run a robotaxi fleet on the real map of Austin.</h2>
+<p class="lead">Offers come in, your cars go out. Every mile without a rider comes out of your pocket.</p>
+</div>
+<img class="wide crop map" src="img/site/map-desktop.webp" width="1800" height="1125" alt="Deadhead on a computer: four cars on a satellite map of Austin, the fleet list and a ride offer">
+</section>
+
+<section>
+<h2>Seven seconds to decide.</h2>
+<div class="phones">
+<figure><img src="img/site/phone-paolo.webp" width="640" height="1385" loading="lazy" alt="Paolo's first message, read through smart glasses, with Let's go and Decline"><figcaption><h3>Take the job</h3><span>Or decline it. That is an ending too.</span></figcaption></figure>
+<figure><img src="img/site/phone-offer.webp" width="640" height="1385" loading="lazy" alt="A $7.87 ride offer with 0.3 empty miles"><figcaption><h3>Check the empty miles</h3><span>Red is unpaid. Green is money.</span></figcaption></figure>
+<figure><img src="img/site/phone-control.webp" width="640" height="1385" loading="lazy" alt="The Take control mini-game: dodging oncoming cars"><figcaption><h3>Take control</h3><span>A car gets stuck. Drive it out yourself.</span></figcaption></figure>
+<figure><img src="img/site/phone-report.webp" width="640" height="1385" loading="lazy" alt="The shift report: +$463.54 kept, with every cost on its own line"><figcaption><h3>Clock off</h3><span>What came in, and what you kept.</span></figcaption></figure>
+</div>
+</section>
+
+<section>
+<div class="intro">
+<h2>Paolo is in your glasses.</h2>
+<p class="lead">Paolo Cortez drove a cab for 41 years. Now he texts you, and your smart glasses read him out loud.</p>
+</div>
+<img class="wide crop" src="img/site/glasses.webp" width="1600" height="1000" loading="lazy" alt="Paolo's message floating in smart glasses over an Austin street">
+</section>
+
+<section>
+<div class="intro">
+<h2>Six cars. All of them cost money parked.</h2>
+<p class="lead">Start with your own Saloon. It has to earn $93 before the day pays you.</p>
+</div>
+<div class="cars">
+<figure><img src="img/cars/cab.webp" width="900" height="506" loading="lazy" alt="Axiom Cab"><figcaption><h3>Cab</h3><b>$82 <small>a day</small></b></figcaption></figure>
+<figure><img src="img/cars/saloon.webp" width="900" height="506" loading="lazy" alt="Axiom Saloon"><figcaption><h3>Saloon</h3><b>$93 <small>a day</small></b></figcaption></figure>
+<figure><img src="img/cars/cross.webp" width="900" height="506" loading="lazy" alt="Axiom Crossover"><figcaption><h3>Crossover</h3><b>$101 <small>a day</small></b></figcaption></figure>
+<figure><img src="img/cars/saloonlong.webp" width="900" height="506" loading="lazy" alt="Axiom Saloon Long"><figcaption><h3>Saloon Long</h3><b>$103 <small>a day</small></b></figcaption></figure>
+<figure><img src="img/cars/crosssix.webp" width="900" height="506" loading="lazy" alt="Axiom Crossover Six"><figcaption><h3>Crossover Six</h3><b>$115 <small>a day</small></b></figcaption></figure>
+<figure><img src="img/cars/truck.webp" width="900" height="506" loading="lazy" alt="Axiom Truck"><figcaption><h3>Truck</h3><b>$152 <small>a day</small></b></figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Six cities, one at a time.</h2>
+<div class="cities">
+<figure><img src="img/site/city-austin.webp" width="480" height="540" loading="lazy" alt="Paolo in Austin"><figcaption><h3>Austin</h3><span>Short hops, cheap power.</span></figcaption></figure>
+<figure><img src="img/site/city-dallas.webp" width="480" height="540" loading="lazy" alt="Paolo in Dallas"><figcaption><h3>Dallas</h3><span>Better pay, harder miles.</span></figcaption></figure>
+<figure><img src="img/site/city-miami.webp" width="480" height="540" loading="lazy" alt="Paolo in Miami"><figcaption><h3>Miami</h3><span>Old chargers, big insurance bill.</span></figcaption></figure>
+<figure><img src="img/site/city-tampa.webp" width="480" height="540" loading="lazy" alt="Paolo in Tampa"><figcaption><h3>Tampa</h3><span>Wakes up after sunset.</span></figcaption></figure>
+<figure><img src="img/site/city-orlando.webp" width="480" height="540" loading="lazy" alt="Paolo in Orlando"><figcaption><h3>Orlando</h3><span>A thin town. Count everything.</span></figcaption></figure>
+<figure><img src="img/site/city-sf.webp" width="480" height="540" loading="lazy" alt="Paolo in San Francisco"><figcaption><h3>San Francisco</h3><span>One car, and you in the seat.</span></figcaption></figure>
+</div>
+</section>
+
+<section class="job">
+<img src="img/northstar-hired-wide.jpg" width="1600" height="900" loading="lazy" alt="An empty dispatch desk above San Francisco at sunrise">
+<div>
+<h2>There is one open desk in San Francisco.</h2>
+<p class="lead">Nine requirements stand between you and it. Paolo is waiting in Austin.</p>
+<a class="btn" href="https://game.deadhead.cc/">Play free</a>
+</div>
+</section>
+</main>
+
+<footer>
+<span>© 2026 Pavel Kotyza · 4xs.dev · Map tiles © Esri</span>
+<span><a href="https://ko-fi.com/pavelk">Ko-fi</a><a href="https://github.com/kotyzap/Deadhead-RoboTaxi-Fleet-Simulator">GitHub</a></span>
+</footer>
+<script>
+document.getElementById('theme').addEventListener('click',function(){
+  var d=document.documentElement,n=d.dataset.theme==='night'?'day':'night';
+  d.dataset.theme=n;
+  try{localStorage.setItem('dh-site-theme',n)}catch(e){}
+});
+/* The trailer: silent loop on arrival. "With sound" starts it over, once, and stays on the end card. */
+(function(){
+  var $=function(i){return document.getElementById(i)},v=$('film'),pp=$('pp'),snd=$('snd'),stopped=false;
+  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches||(navigator.connection&&navigator.connection.saveData);
+  function paint(){
+    var on=!v.paused&&!v.ended,loud=!v.muted&&!v.ended;
+    pp.setAttribute('aria-label',on?'Pause the trailer':'Play the trailer');
+    $('pp-i').setAttribute('d',on?'M9 5v14M15 5v14':'M8 5l11 7-11 7z');
+    $('snd-t').textContent=loud?'Mute':v.ended?'Again':'With sound';
+    $('snd-i').setAttribute('d',loud?'M17 9l5 6M22 9l-5 6':'M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11');
+  }
+  function play(){var p=v.play();if(p)p.catch(paint)}
+  ['play','pause','ended','volumechange'].forEach(function(e){v.addEventListener(e,paint)});
+  /* no film (blocked, missing): the picture stays, the controls go */
+  v.querySelector('source:last-of-type').addEventListener('error',function(){v.hidden=pp.hidden=snd.hidden=true});
+  pp.addEventListener('click',function(){stopped=!v.paused;if(v.paused)play();else v.pause()});
+  snd.addEventListener('click',function(){
+    if(!v.muted&&!v.ended){v.muted=true;v.loop=true;return}
+    v.muted=false;v.loop=false;v.currentTime=0;stopped=false;play();
+  });
+  /* rest while it is off screen */
+  new IntersectionObserver(function(es){
+    if(!es[0].isIntersecting)v.pause();
+    else if(!stopped&&!v.ended&&!(calm&&!v.currentTime))play();
+  },{threshold:.15}).observe(v);
+  /* a turned phone gets the other cut */
+  matchMedia('(max-width:600px) and (orientation:portrait)').addEventListener('change',function(){var on=!v.paused;v.load();if(on)play()});
+  paint();
+})();
+</script>
+</body>
+</html>
